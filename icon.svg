@@ -1,23 +1,6 @@
-{
-  "name": "香港超市格價專家",
-  "short_name": "格價專家",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#f1f5f9",
-  "theme_color": "#0f766e",
-  "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ]
-}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0f766e" />
+  <path d="M256 105 L356 185 L356 390 Q356 410 336 410 L176 410 Q156 410 156 390 L156 185 Z" fill="#ffffff" />
+  <circle cx="256" cy="162" r="20" fill="#0f766e" />
+  <text x="256" y="352" font-family="Arial, Helvetica, sans-serif" font-size="165" font-weight="bold" fill="#0f766e" text-anchor="middle">$</text>
+</svg>
