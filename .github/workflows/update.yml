@@ -1,0 +1,93 @@
+name: Update HK Supermarket Prices
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch and filter Consumer Council prices
+        run: |
+          python3 - << 'EOF'
+          import urllib.request
+          import json
+          from datetime import datetime, timezone, timedelta
+
+          URL = "https://online-price-watch.consumer.org.hk/opw/opendata/pricewatch.json"
+          STORE_MAP = {
+              "PARKNSHOP": "pns",
+              "WELLCOME": "wellcome",
+              "MANNINGS": "mannings",
+              "WATSONS": "watsons"
+          }
+
+          req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
+          with urllib.request.urlopen(req, timeout=60) as resp:
+              raw = json.loads(resp.read().decode("utf-8"))
+
+          def get_zh(obj):
+              if isinstance(obj, dict):
+                  return (obj.get("zh-Hant") or obj.get("en") or "").strip()
+              return str(obj or "").strip()
+
+          items = []
+          for p in raw:
+              prices = {}
+              for pr in p.get("prices", []):
+                  code = STORE_MAP.get(pr.get("supermarketCode"))
+                  if code:
+                      try:
+                          val = float(pr.get("price"))
+                          if val > 0:
+                              prices[code] = round(val, 2)
+                      except (TypeError, ValueError):
+                          pass
+              if not prices:
+                  continue
+
+              offers = {}
+              for of in p.get("offers", []):
+                  code = STORE_MAP.get(of.get("supermarketCode"))
+                  txt = get_zh(of)
+                  if code and txt:
+                      offers[code] = txt
+
+              cat = get_zh(p.get("cat3Name")) or get_zh(p.get("cat2Name")) or get_zh(p.get("cat1Name")) or "其他"
+              items.append({
+                  "id": p.get("code", ""),
+                  "cat": cat,
+                  "cat1": get_zh(p.get("cat1Name")),
+                  "brand": get_zh(p.get("brand")) or "其他品牌",
+                  "name": get_zh(p.get("name")),
+                  "prices": prices,
+                  "offers": offers
+              })
+
+          hkt = timezone(timedelta(hours=8))
+          output = {
+              "updatedAt": datetime.now(hkt).strftime("%Y-%m-%d %H:%M"),
+              "count": len(items),
+              "items": items
+          }
+
+          with open("data.json", "w", encoding="utf-8") as f:
+              json.dump(output, f, ensure_ascii=False, separators=(",", ":"))
+          print(f"Saved {len(items)} items to data.json")
+          EOF
+
+      - name: Commit updated prices
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git diff --staged --quiet || git commit -m "Update daily prices"
+          git push
