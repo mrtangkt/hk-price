@@ -15,6 +15,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Generate PNG app icons if missing
+        run: |
+          if [ ! -f icon-192.png ] || [ ! -f icon-512.png ]; then
+            if [ ! -f icon.svg ]; then
+              echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0f766e"/><path d="M256 105 L356 185 L356 390 Q356 410 336 410 L176 410 Q156 410 156 390 L156 185 Z" fill="#ffffff"/><circle cx="256" cy="162" r="20" fill="#0f766e"/><text x="256" y="352" font-family="Arial, Helvetica, sans-serif" font-size="165" font-weight="bold" fill="#0f766e" text-anchor="middle">$</text></svg>' > icon.svg
+            fi
+            sudo apt-get update
+            sudo apt-get install -y librsvg2-bin
+            rsvg-convert -w 192 -h 192 icon.svg -o icon-192.png
+            rsvg-convert -w 512 -h 512 icon.svg -o icon-512.png
+          fi
+
       - name: Fetch and filter Consumer Council prices
         run: |
           python3 - << 'EOF'
@@ -88,6 +100,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data.json
+          git add data.json icon-192.png icon-512.png
           git diff --staged --quiet || git commit -m "Update daily prices"
           git push
