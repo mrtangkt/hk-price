@@ -157,13 +157,22 @@
 
     /* Search */
     .search-box {
-      display: flex; gap: 0.4rem; margin-bottom: 0.65rem;
+      display: flex; gap: 0.4rem; margin-bottom: 0.6rem;
     }
     .search-input {
       flex: 1; padding: 0.6rem 0.75rem; border: 1.5px solid var(--border);
       border-radius: 0.6rem; font-size: 0.95rem; background: #fff; outline: none;
     }
     .search-input:focus { border-color: var(--primary); }
+    .sub-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem;
+      background: #f1f5f9; padding: 0.2rem; border-radius: 0.55rem; margin-bottom: 0.6rem;
+    }
+    .sub-switch-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 0.42rem 0.3rem; border-radius: 0.42rem; font-weight: 700; font-size: 0.84rem; cursor: pointer;
+    }
+    .sub-switch-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
     .chip-wrap { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.65rem; }
     .brand-scroll {
       display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.3rem;
@@ -175,6 +184,13 @@
       padding: 0.32rem 0.65rem; border-radius: 999px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
     }
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .chip.sub-active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .subcat-box {
+      margin-top: 0.55rem; padding-top: 0.55rem; border-top: 1px dashed var(--border);
+    }
+    .subcat-label {
+      font-size: 0.78rem; color: var(--muted); font-weight: 700; margin-bottom: 0.4rem;
+    }
     .ext-links { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
     .ext-btn {
       font-size: 0.78rem; padding: 0.3rem 0.55rem; border-radius: 0.4rem;
@@ -312,9 +328,9 @@ const STORES = [
   { id: 'watsons', name: '屈臣氏', cls: 'bg-watsons' }
 ];
 const STORE_MAP = Object.fromEntries(STORES.map(s => [s.id, s]));
-const QUICK_CATS = ['牙膏', '牙刷', '沐浴露', '洗頭水', '紙巾', '雞蛋', '食油', '米', '洗衣', '咖啡', '牛奶', '豉油'];
+const QUICK_CATS = ['牙膏', '牙刷', '沐浴露', '洗頭水', '紙巾', '雞蛋', '食油', '米', '洗衣', '洗潔精', '咖啡', '牛奶', '豉油', '麵食', '餅乾', '罐頭'];
 
-// 精準分類過濾規則：避免單字誤中無關產品（如「米」誤中厘米、粟米、食油）
+// 精準分類過濾規則
 const CAT_RULES = {
   '米': it => {
     const c = (it.cat || '').toLowerCase();
@@ -353,6 +369,7 @@ const CAT_RULES = {
     return /花生油|粟米油|橄欖油|芥花籽油|食油|煮食油|米糠油|葡萄籽油|葵花籽油|芥花油/.test(n);
   },
   '洗衣': it => /洗衣/.test(it.cat || '') || /洗衣/.test(it.name || ''),
+  '洗潔精': it => /洗潔精|洗碗/.test(it.cat || '') || /洗潔精|洗碗/.test(it.name || ''),
   '咖啡': it => /咖啡/.test(it.cat || '') || /咖啡/.test(it.name || ''),
   '牛奶': it => {
     const c = (it.cat || '').toLowerCase();
@@ -361,12 +378,16 @@ const CAT_RULES = {
     if (/牛奶|鮮奶|奶類|高鈣奶|盒裝奶/.test(c)) return true;
     return /牛奶|鮮奶|純奶|高鈣奶|低脂奶|脫脂奶|全脂奶|有機奶/.test(n);
   },
-  '豉油': it => /豉油|醬油/.test(it.cat || '') || /豉油|醬油|生抽|老抽|頭抽/.test(it.name || '')
+  '豉油': it => /豉油|醬油/.test(it.cat || '') || /豉油|醬油|生抽|老抽|頭抽/.test(it.name || ''),
+  '麵食': it => /麵|粉|意粉|烏冬|通心粉|拉麵/.test(it.cat || '') || /即食麵|杯麵|公仔麵|意粉|通心粉|烏冬|米線|米粉|拉麵|蝦子麵/.test(it.name || ''),
+  '餅乾': it => /餅乾|梳打餅|威化|曲奇/.test(it.cat || '') || /餅乾|梳打餅|威化|曲奇|夾心餅/.test(it.name || ''),
+  '罐頭': it => /罐頭/.test(it.cat || '') || /罐頭|午餐肉|五香肉丁|豆豉鯪魚|吞拿魚|茄汁豆|粟米粒/.test(it.name || '')
 };
 
 let DB = [];
 let DB_MAP = {};
 let UPDATED_AT = '';
+let CAT_TREE = []; // [{ name, count, subs: [{ name, count }] }]
 
 let state = {
   tab: 'fav',
@@ -378,7 +399,10 @@ let state = {
   cartMode: 'one',
   expandedFav: {},
   expandedOneStore: null,
+  searchMode: 'quick', // 'quick' | 'cat'
   searchQuery: '',
+  selectedCat1: '',
+  selectedCat: '',
   searchBrand: 'ALL',
   searchLimit: 60,
   dealStore: 'ALL',
@@ -388,6 +412,26 @@ let state = {
   cmpPriceA: '', cmpQtyA: '1', cmpVolA: '',
   cmpPriceB: '', cmpQtyB: '1', cmpVolB: ''
 };
+
+function buildCatTree() {
+  const map = {};
+  DB.forEach(it => {
+    const c1 = it.cat1 || '其他';
+    const c2 = it.cat || c1;
+    if (!map[c1]) map[c1] = { name: c1, count: 0, subMap: {} };
+    map[c1].count++;
+    map[c1].subMap[c2] = (map[c1].subMap[c2] || 0) + 1;
+  });
+  CAT_TREE = Object.values(map)
+    .sort((a, b) => b.count - a.count)
+    .map(g => ({
+      name: g.name,
+      count: g.count,
+      subs: Object.entries(g.subMap)
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count)
+    }));
+}
 
 function saveState() {
   localStorage.setItem('hk_price_font', state.fontSize);
@@ -518,27 +562,60 @@ function renderFavs() {
 
 function renderSearch() {
   const q = state.searchQuery.trim();
+  const hasFilter = q !== '' || state.selectedCat1 !== '';
+
   let html = `<div class="card">
     <div class="search-box">
       <input id="searchInput" class="search-input" type="search" placeholder="輸入貨品或牌子（例如：牙膏、金象米）" value="${esc(state.searchQuery)}" />
-      ${q ? `<button class="btn" data-action="clear-search">清除</button>` : ''}
+      ${hasFilter ? `<button class="btn" data-action="clear-search">清除</button>` : ''}
     </div>
-    <div class="chip-wrap" style="margin-bottom:0">
-      ${QUICK_CATS.map(c => `<button class="chip ${q === c ? 'active' : ''}" data-action="quick-cat" data-cat="${c}">${c}</button>`).join('')}
-    </div>
-  </div>`;
+    <div class="sub-switch">
+      <button class="sub-switch-btn ${state.searchMode === 'quick' ? 'active' : ''}" data-action="search-mode" data-mode="quick">⚡ 常用快捷 (${QUICK_CATS.length})</button>
+      <button class="sub-switch-btn ${state.searchMode === 'cat' ? 'active' : ''}" data-action="search-mode" data-mode="cat">📂 消委會全部分類 (${CAT_TREE.length})</button>
+    </div>`;
 
-  if (!q) {
+  if (state.searchMode === 'quick') {
+    html += `<div class="chip-wrap" style="margin-bottom:0">
+      ${QUICK_CATS.map(c => `<button class="chip ${q === c && !state.selectedCat1 ? 'active' : ''}" data-action="quick-cat" data-cat="${c}">${c}</button>`).join('')}
+    </div>`;
+  } else {
+    html += `<div class="chip-wrap" style="margin-bottom:0">
+      ${CAT_TREE.map(c1 => `<button class="chip ${state.selectedCat1 === c1.name ? 'active' : ''}" data-action="pick-cat1" data-cat1="${esc(c1.name)}">${esc(c1.name)} (${c1.count})</button>`).join('')}
+    </div>`;
+    if (state.selectedCat1) {
+      const group = CAT_TREE.find(g => g.name === state.selectedCat1);
+      if (group && group.subs.length > 1) {
+        html += `<div class="subcat-box">
+          <div class="subcat-label">📂 ${esc(group.name)} → 細分類：</div>
+          <div class="chip-wrap" style="margin-bottom:0">
+            <button class="chip ${state.selectedCat === '' ? 'sub-active' : ''}" data-action="pick-cat" data-cat="">全部 (${group.count})</button>
+            ${group.subs.map(s => `<button class="chip ${state.selectedCat === s.name ? 'sub-active' : ''}" data-action="pick-cat" data-cat="${esc(s.name)}">${esc(s.name)} (${s.count})</button>`).join('')}
+          </div>
+        </div>`;
+      }
+    }
+  }
+  html += `</div>`;
+
+  if (!hasFilter) {
     html += `<div class="card empty-box">
       <div style="font-size:2rem;margin-bottom:0.4rem">🔍</div>
-      <div style="font-weight:700;color:var(--text);margin-bottom:0.25rem">輸入關鍵字或撳上面分類開始搵貨</div>
+      <div style="font-weight:700;color:var(--text);margin-bottom:0.25rem">${state.searchMode === 'quick' ? '輸入關鍵字或撳上面常用分類開始搵貨' : '撳上面消委會官方大類瀏覽全部貨品'}</div>
       <div style="font-size:0.84rem">搜尋結果只會顯示牌子同貨品名稱，方便你專心揀啱用嘅牌子加入「我的最愛」。</div>
     </div>`;
     return html;
   }
 
   let matched = [];
-  if (CAT_RULES[q]) {
+  if (state.selectedCat1) {
+    matched = DB.filter(it => {
+      const c1 = it.cat1 || '其他';
+      const c2 = it.cat || c1;
+      if (c1 !== state.selectedCat1) return false;
+      if (state.selectedCat && c2 !== state.selectedCat) return false;
+      return true;
+    });
+  } else if (CAT_RULES[q]) {
     matched = DB.filter(CAT_RULES[q]);
   } else {
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -546,7 +623,6 @@ function renderSearch() {
       const hay = `${it.brand} ${it.name} ${it.cat}`.toLowerCase();
       return terms.every(t => hay.includes(t));
     });
-    // 若連住打中文字（如「金象米」）搵唔到，自動拆字匹配
     if (matched.length === 0 && terms.length === 1 && q.length >= 3 && /[\u4e00-\u9fff]/.test(q)) {
       const chars = [...q.toLowerCase()];
       matched = DB.filter(it => {
@@ -603,17 +679,19 @@ function renderSearch() {
     html += `<div class="card empty-box">消委會資料庫暫時搵唔到「${esc(q)}」，可以試下用下面全網快捷搜尋睇各大網店！</div>`;
   }
 
-  const eq = encodeURIComponent(q);
-  html += `<div class="card">
-    <div style="font-size:0.84rem;font-weight:700;color:var(--muted)">🌐 全網快捷搜尋「${esc(q)}」（冷門貨 / HKTVmall）</div>
-    <div class="ext-links">
-      <a class="ext-btn" target="_blank" rel="noopener" href="https://www.hktvmall.com/hktv/zh/search_a?keyword=${eq}">HKTVmall</a>
-      <a class="ext-btn" target="_blank" rel="noopener" href="https://www.pns.hk/zh-hk/search?text=${eq}">百佳網店</a>
-      <a class="ext-btn" target="_blank" rel="noopener" href="https://www.wellcome.com.hk/zh-hant/search?q=${eq}">惠康網店</a>
-      <a class="ext-btn" target="_blank" rel="noopener" href="https://www.mannings.com.hk/zh-hant/search?q=${eq}">萬寧網店</a>
-      <a class="ext-btn" target="_blank" rel="noopener" href="https://www.watsons.com.hk/zh-hk/search?text=${eq}">屈臣氏網店</a>
-    </div>
-  </div>`;
+  if (q) {
+    const eq = encodeURIComponent(q);
+    html += `<div class="card">
+      <div style="font-size:0.84rem;font-weight:700;color:var(--muted)">🌐 全網快捷搜尋「${esc(q)}」（冷門貨 / HKTVmall）</div>
+      <div class="ext-links">
+        <a class="ext-btn" target="_blank" rel="noopener" href="https://www.hktvmall.com/hktv/zh/search_a?keyword=${eq}">HKTVmall</a>
+        <a class="ext-btn" target="_blank" rel="noopener" href="https://www.pns.hk/zh-hk/search?text=${eq}">百佳網店</a>
+        <a class="ext-btn" target="_blank" rel="noopener" href="https://www.wellcome.com.hk/zh-hant/search?q=${eq}">惠康網店</a>
+        <a class="ext-btn" target="_blank" rel="noopener" href="https://www.mannings.com.hk/zh-hant/search?q=${eq}">萬寧網店</a>
+        <a class="ext-btn" target="_blank" rel="noopener" href="https://www.watsons.com.hk/zh-hk/search?text=${eq}">屈臣氏網店</a>
+      </div>
+    </div>`;
+  }
   return html;
 }
 
@@ -963,11 +1041,32 @@ document.addEventListener('click', e => {
     state.tab = 'search'; render(); window.scrollTo(0, 0);
   } else if (act === 'go-fav') {
     state.tab = 'fav'; render(); window.scrollTo(0, 0);
+  } else if (act === 'search-mode') {
+    state.searchMode = el.dataset.mode;
+    state.searchBrand = 'ALL'; state.searchLimit = 60;
+    if (state.searchMode === 'quick') {
+      state.selectedCat1 = ''; state.selectedCat = '';
+    } else {
+      state.searchQuery = '';
+    }
+    render();
   } else if (act === 'quick-cat') {
-    state.searchQuery = el.dataset.cat; state.searchBrand = 'ALL'; state.searchLimit = 60;
+    state.searchQuery = el.dataset.cat;
+    state.selectedCat1 = ''; state.selectedCat = '';
+    state.searchBrand = 'ALL'; state.searchLimit = 60;
+    render();
+  } else if (act === 'pick-cat1') {
+    state.selectedCat1 = el.dataset.cat1;
+    state.selectedCat = ''; state.searchQuery = '';
+    state.searchBrand = 'ALL'; state.searchLimit = 60;
+    render();
+  } else if (act === 'pick-cat') {
+    state.selectedCat = el.dataset.cat;
+    state.searchBrand = 'ALL'; state.searchLimit = 60;
     render();
   } else if (act === 'clear-search') {
-    state.searchQuery = ''; state.searchBrand = 'ALL'; state.searchLimit = 60;
+    state.searchQuery = ''; state.selectedCat1 = ''; state.selectedCat = '';
+    state.searchBrand = 'ALL'; state.searchLimit = 60;
     render();
   } else if (act === 'pick-brand') {
     state.searchBrand = el.dataset.brand; state.searchLimit = 60;
@@ -993,6 +1092,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'searchInput') {
     const pos = e.target.selectionStart;
     state.searchQuery = e.target.value;
+    state.selectedCat1 = '';
+    state.selectedCat = '';
     state.searchBrand = 'ALL';
     state.searchLimit = 60;
     render();
@@ -1039,6 +1140,7 @@ fetch('./data.json?t=' + Date.now())
     DB = data.items || [];
     DB_MAP = Object.fromEntries(DB.map(it => [it.id, it]));
     UPDATED_AT = data.updatedAt || '';
+    buildCatTree();
     render();
   })
   .catch(() => {
