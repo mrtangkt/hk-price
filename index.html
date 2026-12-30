@@ -9,8 +9,9 @@
   <meta name="theme-color" content="#0f766e" />
   <title>香港超市格價專家</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
     :root {
       --bg: #f1f5f9;
@@ -71,8 +72,13 @@
     .container { max-width: 680px; margin: 0 auto; padding: 0.75rem; }
     .status-bar {
       font-size: 0.78rem; color: var(--muted);
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;
       margin-bottom: 0.6rem; padding: 0 0.15rem;
+    }
+    .sync-pill {
+      border: 1px solid #99f6e4; background: #f0fdfa; color: var(--primary);
+      padding: 0.22rem 0.55rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
     }
 
     /* Cards */
@@ -250,6 +256,34 @@
       padding: 0.6rem 0.75rem; border-radius: 0.55rem; font-weight: 700; font-size: 0.9rem;
     }
 
+    /* Sync Modal & Banner */
+    .sync-banner {
+      background: #eff6ff; border: 1.5px solid #93c5fd; color: #1e3a8a;
+      border-radius: 0.75rem; padding: 0.75rem; margin-bottom: 0.7rem;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .modal-box {
+      background: #fff; border-radius: 0.85rem; width: 100%; max-width: 440px;
+      padding: 1rem; box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 0.75rem; font-weight: 800; font-size: 1rem;
+    }
+    .sync-section {
+      background: #f8fafc; border: 1px solid var(--border);
+      border-radius: 0.6rem; padding: 0.7rem; margin-bottom: 0.7rem;
+    }
+    .sync-msg {
+      margin-top: 0.45rem; font-size: 0.82rem; font-weight: 700; color: var(--primary);
+    }
+    .sync-msg.err { color: var(--danger); }
+
     /* Floating bar */
     .float-bar {
       position: fixed; left: 50%; transform: translateX(-50%); bottom: 4.3rem;
@@ -305,6 +339,7 @@
 </main>
 
 <div id="floatWrap"></div>
+<div id="modalWrap"></div>
 
 <nav class="nav" id="bottomNav">
   <button class="nav-btn active" data-tab="fav">
@@ -333,7 +368,6 @@ const STORES = [
 const STORE_MAP = Object.fromEntries(STORES.map(s => [s.id, s]));
 const QUICK_CATS = ['牙膏', '牙刷', '沐浴露', '洗頭水', '紙巾', '雞蛋', '食油', '米', '洗衣', '洗潔精', '咖啡', '牛奶', '豉油', '麵食', '餅乾', '罐頭'];
 
-// 精準分類過濾規則
 const CAT_RULES = {
   '米': it => {
     const c = (it.cat || '').toLowerCase();
@@ -390,7 +424,7 @@ const CAT_RULES = {
 let DB = [];
 let DB_MAP = {};
 let UPDATED_AT = '';
-let CAT_TREE = []; // [{ name, count, subs: [{ name, count }] }]
+let CAT_TREE = [];
 
 let state = {
   tab: 'fav',
@@ -402,7 +436,7 @@ let state = {
   cartMode: 'one',
   expandedFav: {},
   expandedOneStore: null,
-  searchMode: 'quick', // 'quick' | 'cat'
+  searchMode: 'quick',
   searchQuery: '',
   selectedCat1: '',
   selectedCat: '',
@@ -413,8 +447,66 @@ let state = {
   dealLimit: 40,
   calcOrig: '', calcSale: '',
   cmpPriceA: '', cmpQtyA: '1', cmpVolA: '',
-  cmpPriceB: '', cmpQtyB: '1', cmpVolB: ''
+  cmpPriceB: '', cmpQtyB: '1', cmpVolB: '',
+  showSyncModal: false,
+  syncMsg: '',
+  syncErr: false,
+  pendingSync: null
 };
+
+function buildSyncLink() {
+  const payload = { f: state.favs, c: state.cart, s: state.stores };
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  return `${location.origin}${location.pathname}#sync=${encodeURIComponent(code)}`;
+}
+
+function decodeSyncData(raw) {
+  try {
+    let s = String(raw || '').trim();
+    const idx = s.indexOf('#sync=');
+    if (idx !== -1) s = s.slice(idx + 6).trim();
+    s = s.split(/\s+/)[0];
+    s = decodeURIComponent(s);
+    const json = decodeURIComponent(escape(atob(s)));
+    const obj = JSON.parse(json);
+    if (!obj || !Array.isArray(obj.f)) return null;
+    return {
+      f: obj.f.filter(x => typeof x === 'string'),
+      c: (obj.c && typeof obj.c === 'object') ? obj.c : {},
+      s: (Array.isArray(obj.s) && obj.s.length) ? obj.s : null
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function applySyncData(data, mode) {
+  if (mode === 'replace') {
+    state.favs = [...new Set(data.f)];
+    state.cart = { ...data.c };
+    state.checked = {};
+    if (data.s) state.stores = data.s;
+  } else {
+    state.favs = [...new Set([...state.favs, ...data.f])];
+    Object.entries(data.c).forEach(([k, v]) => {
+      if (v > 0) state.cart[k] = Math.max(state.cart[k] || 0, v);
+    });
+  }
+  saveState();
+}
+
+function checkIncomingSync() {
+  if (location.hash && location.hash.startsWith('#sync=')) {
+    const parsed = decodeSyncData(location.hash);
+    if (parsed) {
+      state.pendingSync = parsed;
+      state.tab = 'fav';
+    }
+    try {
+      history.replaceState(null, '', location.pathname + location.search);
+    } catch (e) {}
+  }
+}
 
 function buildCatTree() {
   const map = {};
@@ -486,6 +578,43 @@ function updateBadges() {
   }
 }
 
+function renderSyncModal() {
+  const mw = document.getElementById('modalWrap');
+  if (!state.showSyncModal) { mw.innerHTML = ''; return; }
+  const favCnt = state.favs.filter(id => DB_MAP[id]).length;
+  const cartCnt = Object.entries(state.cart).filter(([id, q]) => q > 0 && DB_MAP[id]).length;
+  mw.innerHTML = `<div class="modal-bg" data-action="close-sync-bg">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>🔄 電腦 / 手機同步及備份</span>
+        <button class="btn" data-action="close-sync" style="padding:0.2rem 0.5rem">✕</button>
+      </div>
+
+      <div class="sync-section">
+        <div style="font-weight:700;font-size:0.9rem;margin-bottom:0.25rem">📤 傳送清單去另一部機</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.55rem">
+          目前有 <b>${favCnt}</b> 款最愛、<b>${cartCnt}</b> 款購物車貨品。複製連結後經 WhatsApp 傳畀自己，喺另一部機撳開即同步。
+        </div>
+        <button class="btn btn-primary" data-action="copy-sync-link" style="width:100%;padding:0.5rem">📋 複製同步連結</button>
+      </div>
+
+      <div class="sync-section" style="margin-bottom:0">
+        <div style="font-weight:700;font-size:0.9rem;margin-bottom:0.25rem">📥 手動匯入清單</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.5rem">
+          將另一部機複製返嚟嘅同步連結貼喺下面，再揀合併或者覆蓋：
+        </div>
+        <input id="syncImportInput" class="search-input" style="width:100%;padding:0.45rem 0.6rem;font-size:0.85rem;margin-bottom:0.5rem" placeholder="貼上同步連結..." />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem">
+          <button class="btn btn-primary" data-action="import-sync-merge">➕ 合併清單</button>
+          <button class="btn btn-danger" data-action="import-sync-replace">🔄 覆蓋清單</button>
+        </div>
+      </div>
+
+      ${state.syncMsg ? `<div class="sync-msg ${state.syncErr ? 'err' : ''}">${esc(state.syncMsg)}</div>` : ''}
+    </div>
+  </div>`;
+}
+
 function renderStoreToggles() {
   return `<div class="store-bar">${STORES.map(s =>
     `<button class="store-toggle ${state.stores.includes(s.id) ? 'on' : ''}" data-action="toggle-store" data-s="${s.id}">${s.name}</button>`
@@ -494,9 +623,25 @@ function renderStoreToggles() {
 
 function renderFavs() {
   const favItems = state.favs.map(id => DB_MAP[id]).filter(Boolean);
-  let html = `<div class="status-bar">
-    <span>📅 消委會更新：${esc(UPDATED_AT || '載入中')}</span>
-    <span>共 ${DB.length} 款貨品</span>
+  let html = '';
+
+  if (state.pendingSync) {
+    const pFav = state.pendingSync.f.length;
+    const pCart = Object.values(state.pendingSync.c).filter(v => v > 0).length;
+    html += `<div class="sync-banner">
+      <div style="font-weight:800;font-size:0.92rem;margin-bottom:0.25rem">📥 收到另一部機嘅同步資料</div>
+      <div style="font-size:0.82rem;margin-bottom:0.55rem">包含 <b>${pFav}</b> 款「我的最愛」同 <b>${pCart}</b> 款「購物車」貨品，你想點樣匯入？</div>
+      <div style="display:flex;flex-wrap:wrap;gap:0.4rem">
+        <button class="btn btn-primary" data-action="apply-pending-replace">🔄 覆蓋成呢份清單</button>
+        <button class="btn" data-action="apply-pending-merge">➕ 合併保留原有</button>
+        <button class="btn" data-action="cancel-pending-sync">取消</button>
+      </div>
+    </div>`;
+  }
+
+  html += `<div class="status-bar">
+    <span>📅 更新：${esc(UPDATED_AT || '載入中')} (${DB.length}款)</span>
+    <button class="sync-pill" data-action="open-sync">🔄 同步 / 備份</button>
   </div>${renderStoreToggles()}`;
 
   if (!favItems.length) {
@@ -978,6 +1123,7 @@ function render() {
 
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
   updateBadges();
+  renderSyncModal();
 }
 
 document.getElementById('fontBar').addEventListener('click', e => {
@@ -996,12 +1142,51 @@ document.getElementById('bottomNav').addEventListener('click', e => {
 });
 
 document.addEventListener('click', e => {
+  if (e.target.dataset && e.target.dataset.action === 'close-sync-bg') {
+    state.showSyncModal = false; state.syncMsg = ''; renderSyncModal(); return;
+  }
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const act = el.dataset.action;
   const id = el.dataset.id;
 
-  if (act === 'toggle-store') {
+  if (act === 'open-sync') {
+    state.showSyncModal = true; state.syncMsg = ''; state.syncErr = false;
+    renderSyncModal();
+  } else if (act === 'close-sync') {
+    state.showSyncModal = false; state.syncMsg = '';
+    renderSyncModal();
+  } else if (act === 'copy-sync-link') {
+    const link = buildSyncLink();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(() => {
+        state.syncMsg = '✅ 已複製同步連結！直接貼去 WhatsApp 傳畀自己即可。';
+        state.syncErr = false; renderSyncModal();
+      }).catch(() => {
+        window.prompt('請複製以下同步連結：', link);
+      });
+    } else {
+      window.prompt('請複製以下同步連結：', link);
+    }
+  } else if (act === 'import-sync-merge' || act === 'import-sync-replace') {
+    const inp = document.getElementById('syncImportInput');
+    const parsed = decodeSyncData(inp ? inp.value : '');
+    if (!parsed) {
+      state.syncMsg = '❌ 連結格式唔正確，請確認已完整複製整條同步連結。';
+      state.syncErr = true; renderSyncModal(); return;
+    }
+    applySyncData(parsed, act === 'import-sync-replace' ? 'replace' : 'merge');
+    state.showSyncModal = false; state.syncMsg = '';
+    render();
+  } else if (act === 'apply-pending-merge' || act === 'apply-pending-replace') {
+    if (state.pendingSync) {
+      applySyncData(state.pendingSync, act === 'apply-pending-replace' ? 'replace' : 'merge');
+      state.pendingSync = null;
+    }
+    render();
+  } else if (act === 'cancel-pending-sync') {
+    state.pendingSync = null; render();
+  } else if (act === 'toggle-store') {
     const sid = el.dataset.s;
     if (state.stores.includes(sid)) {
       if (state.stores.length > 1) state.stores = state.stores.filter(x => x !== sid);
@@ -1130,13 +1315,15 @@ document.addEventListener('input', e => {
         const ul = useVol ? '每單位' : '每件';
         if (Math.abs(ua - ub) < 0.0001) cr.textContent = `兩款單價一樣（${ul} $${ua.toFixed(3)}）`;
         else if (ua < ub) cr.textContent = `🏆 貨品 A 更抵！平 ${(((ub - ua) / ub) * 100).toFixed(1)}%（A: $${ua.toFixed(2)} vs B: $${ub.toFixed(2)} ${ul}）`;
-        else cr.textContent = `🏆 貨品 B 更抵！平 ${(((ua - ub) / ua) * 100).toFixed(1)}%（B: $${ub.toFixed(2)} vs A: $${ua.toFixed(2)} ${ul}）`;
+        else cmpMsg = `🏆 貨品 B 更抵！平 ${(((ua - ub) / ua) * 100).toFixed(1)}%（B: $${ub.toFixed(2)} vs A: $${ua.toFixed(2)} ${ul}）`;
+        if (ua > ub) cr.textContent = `🏆 貨品 B 更抵！平 ${(((ua - ub) / ua) * 100).toFixed(1)}%（B: $${ub.toFixed(2)} vs A: $${ua.toFixed(2)} ${ul}）`;
       } else cr.textContent = '輸入貨品 A 同 B 嘅價錢同件數（可選填容量/克數），即刻比較邊款更抵。';
     }
   }
 });
 
 applyFont();
+checkIncomingSync();
 fetch('./data.json?t=' + Date.now())
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(data => {
