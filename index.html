@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="格價專家" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>香港超市格價專家</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --accent: #f59e0b;
+      --danger: #dc2626;
+      --pns: #1d4ed8;
+      --wellcome: #dc2626;
+      --mannings: #ea580c;
+      --watsons: #0d9488;
+    }
+    html { font-size: 15px; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 5.5rem;
+      line-height: 1.45;
+    }
+    button, input { font-family: inherit; font-size: inherit; }
+    .mono { font-variant-numeric: tabular-nums; }
+
+    /* Header */
+    .header {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0.65rem 0.85rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    }
+    .brand-title {
+      display: flex; align-items: center; gap: 0.45rem;
+      font-weight: 700; font-size: 1.05rem; color: var(--text);
+    }
+    .brand-icon {
+      width: 1.7rem; height: 1.7rem; border-radius: 0.45rem;
+      background: var(--primary); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.95rem; flex-shrink: 0;
+    }
+    .font-bar {
+      display: flex; background: #f1f5f9; border-radius: 0.5rem; padding: 0.15rem; gap: 0.15rem;
+    }
+    .font-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 0.25rem 0.45rem; border-radius: 0.35rem; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .font-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+    /* Container */
+    .container { max-width: 680px; margin: 0 auto; padding: 0.75rem; }
+    .status-bar {
+      font-size: 0.78rem; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 0.6rem; padding: 0 0.15rem;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 0.75rem; padding: 0.75rem; margin-bottom: 0.65rem;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+    }
+
+    /* Store pills */
+    .store-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.7rem; }
+    .store-toggle {
+      flex: 1; min-width: 4.2rem;
+      border: 1.5px solid var(--border); background: #fff; color: var(--muted);
+      padding: 0.35rem 0.4rem; border-radius: 0.5rem; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; text-align: center; transition: all 0.15s;
+    }
+    .store-toggle.on[data-s="pns"] { border-color: var(--pns); background: #eff6ff; color: var(--pns); }
+    .store-toggle.on[data-s="wellcome"] { border-color: var(--wellcome); background: #fef2f2; color: var(--wellcome); }
+    .store-toggle.on[data-s="mannings"] { border-color: var(--mannings); background: #fff7ed; color: var(--mannings); }
+    .store-toggle.on[data-s="watsons"] { border-color: var(--watsons); background: #f0fdfa; color: var(--watsons); }
+
+    .badge {
+      display: inline-block; padding: 0.12rem 0.45rem; border-radius: 0.3rem;
+      font-size: 0.75rem; font-weight: 700; color: #fff; vertical-align: middle;
+    }
+    .bg-pns { background: var(--pns); }
+    .bg-wellcome { background: var(--wellcome); }
+    .bg-mannings { background: var(--mannings); }
+    .bg-watsons { background: var(--watsons); }
+
+    /* Favorites list */
+    .item-row {
+      border-bottom: 1px solid var(--border); padding: 0.65rem 0;
+    }
+    .item-row:last-child { border-bottom: none; padding-bottom: 0.15rem; }
+    .item-top {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem;
+    }
+    .item-info { flex: 1; min-width: 0; cursor: pointer; }
+    .item-brand { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .item-name { font-size: 0.95rem; font-weight: 600; color: var(--text); word-break: break-word; }
+    .item-best {
+      margin-top: 0.25rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem;
+      font-size: 0.85rem;
+    }
+    .best-price { font-weight: 800; color: var(--primary); font-size: 0.98rem; }
+    .offer-tag {
+      font-size: 0.74rem; background: #fef3c7; color: #92400e;
+      padding: 0.1rem 0.4rem; border-radius: 0.3rem; font-weight: 600;
+    }
+    .item-actions { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; }
+    .btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 0.35rem 0.6rem; border-radius: 0.45rem; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-fav { color: var(--accent); border-color: #fde68a; background: #fffbeb; }
+    .btn-danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    .qty-box {
+      display: inline-flex; align-items: center; border: 1px solid var(--border);
+      border-radius: 0.45rem; overflow: hidden; background: #fff;
+    }
+    .qty-btn {
+      border: none; background: #f8fafc; color: var(--text);
+      width: 1.7rem; height: 1.7rem; font-weight: 700; cursor: pointer;
+    }
+    .qty-val { min-width: 1.5rem; text-align: center; font-weight: 700; font-size: 0.85rem; }
+
+    /* Expanded store prices */
+    .price-detail {
+      margin-top: 0.55rem; background: #f8fafc; border-radius: 0.5rem;
+      padding: 0.5rem 0.6rem; border: 1px solid var(--border);
+    }
+    .price-line {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.3rem 0; border-bottom: 1px dashed #e2e8f0; gap: 0.5rem; font-size: 0.86rem;
+    }
+    .price-line:last-child { border-bottom: none; }
+    .hktv-link {
+      display: inline-block; margin-top: 0.45rem; font-size: 0.8rem;
+      color: #16a34a; font-weight: 600; text-decoration: none;
+    }
+
+    /* Search */
+    .search-box {
+      display: flex; gap: 0.4rem; margin-bottom: 0.65rem;
+    }
+    .search-input {
+      flex: 1; padding: 0.6rem 0.75rem; border: 1.5px solid var(--border);
+      border-radius: 0.6rem; font-size: 0.95rem; background: #fff; outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.65rem; }
+    .chip {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 0.32rem 0.65rem; border-radius: 999px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .ext-links { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+    .ext-btn {
+      font-size: 0.78rem; padding: 0.3rem 0.55rem; border-radius: 0.4rem;
+      background: #f1f5f9; color: #334155; text-decoration: none; font-weight: 600; border: 1px solid var(--border);
+    }
+
+    /* Cart */
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem;
+      background: #e2e8f0; padding: 0.25rem; border-radius: 0.65rem; margin-bottom: 0.7rem;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: #475569;
+      padding: 0.55rem 0.4rem; border-radius: 0.5rem; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    }
+    .mode-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .summary-banner {
+      background: #0f766e; color: #fff; border-radius: 0.75rem;
+      padding: 0.8rem 0.9rem; margin-bottom: 0.7rem;
+    }
+    .summary-banner.split { background: #fef3c7; color: #78350f; border: 1px solid #fde68a; }
+    .summary-banner.done { background: #15803d; color: #fff; }
+    .banner-main { font-size: 1.05rem; font-weight: 800; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.3rem; }
+    .banner-sub { font-size: 0.82rem; opacity: 0.92; margin-top: 0.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
+    .reset-chk-btn {
+      background: rgba(255,255,255,0.2); color: inherit; border: 1px solid currentColor;
+      padding: 0.15rem 0.5rem; border-radius: 0.35rem; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+    }
+
+    .store-card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; font-weight: 700;
+    }
+    .chk-row {
+      display: flex; align-items: center; gap: 0.55rem;
+      padding: 0.5rem 0; border-top: 1px solid #f1f5f9; cursor: pointer;
+    }
+    .chk-row input[type="checkbox"] {
+      width: 1.15rem; height: 1.15rem; accent-color: var(--primary); flex-shrink: 0; cursor: pointer;
+    }
+    .chk-row.checked .chk-text { text-decoration: line-through; color: #94a3b8; }
+    .chk-text { flex: 1; min-width: 0; font-size: 0.88rem; }
+    .chk-price { font-weight: 700; font-size: 0.88rem; white-space: nowrap; }
+
+    /* Calc */
+    .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-bottom: 0.55rem; }
+    .field label { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-bottom: 0.2rem; }
+    .field input {
+      width: 100%; padding: 0.45rem 0.55rem; border: 1px solid var(--border);
+      border-radius: 0.45rem; font-size: 0.92rem;
+    }
+    .calc-res {
+      background: #f0fdfa; border: 1px solid #99f6e4; color: #115e59;
+      padding: 0.6rem 0.75rem; border-radius: 0.55rem; font-weight: 700; font-size: 0.9rem;
+    }
+
+    /* Floating bar */
+    .float-bar {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 4.3rem;
+      width: calc(100% - 1.5rem); max-width: 650px; z-index: 25;
+      background: #0f172a; color: #fff; border-radius: 0.75rem;
+      padding: 0.65rem 0.9rem; display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.22); cursor: pointer;
+    }
+
+    /* Bottom Nav */
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: #fff; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .nav-btn {
+      border: none; background: transparent; padding: 0.45rem 0.2rem 0.5rem;
+      display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
+      color: var(--muted); font-size: 0.74rem; font-weight: 600; cursor: pointer; position: relative;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-icon { font-size: 1.25rem; line-height: 1; }
+    .nav-badge {
+      position: absolute; top: 0.25rem; right: calc(50% - 1.35rem);
+      background: var(--danger); color: #fff; font-size: 0.68rem; font-weight: 800;
+      min-width: 1.1rem; height: 1.1rem; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center; padding: 0 0.25rem;
+    }
+    .nav-badge.amber { background: var(--accent); }
+
+    .empty-box { text-align: center; padding: 2rem 1rem; color: var(--muted); }
+    .section-title { font-size: 0.95rem; font-weight: 800; margin: 0 0 0.55rem; display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand-title">
+    <span class="brand-icon">🏷️</span>
+    <span>香港超市格價專家</span>
+  </div>
+  <div class="font-bar" id="fontBar">
+    <button class="font-btn" data-size="13">細</button>
+    <button class="font-btn" data-size="15">中</button>
+    <button class="font-btn" data-size="17">大</button>
+    <button class="font-btn" data-size="20">特大</button>
+  </div>
+</header>
+
+<main class="container" id="app">
+  <div class="empty-box">⏳ 正在載入消委會最新價錢資料...</div>
+</main>
+
+<div id="floatWrap"></div>
+
+<nav class="nav" id="bottomNav">
+  <button class="nav-btn active" data-tab="fav">
+    <span class="nav-icon">⭐</span><span>我的最愛</span>
+    <span class="nav-badge amber" id="badgeFav" style="display:none">0</span>
+  </button>
+  <button class="nav-btn" data-tab="search">
+    <span class="nav-icon">🔍</span><span>搜尋貨品</span>
+  </button>
+  <button class="nav-btn" data-tab="cart">
+    <span class="nav-icon">🛒</span><span>購物車</span>
+    <span class="nav-badge" id="badgeCart" style="display:none">0</span>
+  </button>
+  <button class="nav-btn" data-tab="deals">
+    <span class="nav-icon">🏷️</span><span>折扣比較</span>
+  </button>
+</nav>
+
+<script>
+const STORES = [
+  { id: 'pns', name: '百佳', cls: 'bg-pns' },
+  { id: 'wellcome', name: '惠康', cls: 'bg-wellcome' },
+  { id: 'mannings', name: '萬寧', cls: 'bg-mannings' },
+  { id: 'watsons', name: '屈臣氏', cls: 'bg-watsons' }
+];
+const STORE_MAP = Object.fromEntries(STORES.map(s => [s.id, s]));
+const QUICK_CATS = ['牙膏', '牙刷', '沐浴露', '洗頭水', '紙巾', '雞蛋', '食油', '米', '洗衣', '咖啡', '牛奶', '豉油'];
+
+let DB = [];
+let DB_MAP = {};
+let UPDATED_AT = '';
+
+let state = {
+  tab: 'fav',
+  fontSize: Number(localStorage.getItem('hk_price_font')) || 15,
+  stores: JSON.parse(localStorage.getItem('hk_price_stores') || '["pns","wellcome","mannings","watsons"]'),
+  favs: JSON.parse(localStorage.getItem('hk_price_favs') || '[]'),
+  cart: JSON.parse(localStorage.getItem('hk_price_cart') || '{}'),
+  checked: JSON.parse(localStorage.getItem('hk_price_checked') || '{}'),
+  cartMode: 'one',
+  expandedFav: {},
+  expandedOneStore: null,
+  searchQuery: '',
+  searchBrand: 'ALL',
+  searchLimit: 60,
+  dealStore: 'ALL',
+  dealQuery: '',
+  dealLimit: 40,
+  calcOrig: '', calcSale: '',
+  cmpPriceA: '', cmpQtyA: '1', cmpVolA: '',
+  cmpPriceB: '', cmpQtyB: '1', cmpVolB: ''
+};
+
+function saveState() {
+  localStorage.setItem('hk_price_font', state.fontSize);
+  localStorage.setItem('hk_price_stores', JSON.stringify(state.stores));
+  localStorage.setItem('hk_price_favs', JSON.stringify(state.favs));
+  localStorage.setItem('hk_price_cart', JSON.stringify(state.cart));
+  localStorage.setItem('hk_price_checked', JSON.stringify(state.checked));
+}
+
+function applyFont() {
+  document.documentElement.style.fontSize = state.fontSize + 'px';
+  document.querySelectorAll('.font-btn').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.size) === state.fontSize);
+  });
+}
+
+function esc(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function fmt(n) { return '$' + Number(n).toFixed(1); }
+
+function getStorePrices(item) {
+  return state.stores
+    .filter(sid => item.prices && item.prices[sid] > 0)
+    .map(sid => ({ sid, price: item.prices[sid], offer: (item.offers && item.offers[sid]) || '' }))
+    .sort((a, b) => a.price - b.price);
+}
+
+function updateBadges() {
+  const favCount = state.favs.filter(id => DB_MAP[id]).length;
+  const bf = document.getElementById('badgeFav');
+  bf.textContent = favCount;
+  bf.style.display = favCount > 0 ? 'inline-flex' : 'none';
+
+  const cartEntries = Object.entries(state.cart).filter(([id, q]) => q > 0 && DB_MAP[id]);
+  const totalQty = cartEntries.reduce((s, [, q]) => s + q, 0);
+  const bc = document.getElementById('badgeCart');
+  bc.textContent = totalQty;
+  bc.style.display = totalQty > 0 ? 'inline-flex' : 'none';
+
+  const fw = document.getElementById('floatWrap');
+  if (state.tab !== 'cart' && totalQty > 0) {
+    fw.innerHTML = `<div class="float-bar" data-action="go-cart">
+      <span>🛒 購物車已有 <b>${cartEntries.length}</b> 款貨品（共 ${totalQty} 件）</span>
+      <b>去格價結算 →</b>
+    </div>`;
+  } else {
+    fw.innerHTML = '';
+  }
+}
+
+function renderStoreToggles() {
+  return `<div class="store-bar">${STORES.map(s =>
+    `<button class="store-toggle ${state.stores.includes(s.id) ? 'on' : ''}" data-action="toggle-store" data-s="${s.id}">${s.name}</button>`
+  ).join('')}</div>`;
+}
+
+function renderFavs() {
+  const favItems = state.favs.map(id => DB_MAP[id]).filter(Boolean);
+  let html = `<div class="status-bar">
+    <span>📅 消委會更新：${esc(UPDATED_AT || '載入中')}</span>
+    <span>共 ${DB.length} 款貨品</span>
+  </div>${renderStoreToggles()}`;
+
+  if (!favItems.length) {
+    html += `<div class="card empty-box">
+      <div style="font-size:2rem;margin-bottom:0.4rem">⭐</div>
+      <div style="font-weight:700;color:var(--text);margin-bottom:0.3rem">你的「我的最愛」仲係空的</div>
+      <div style="font-size:0.86rem;margin-bottom:0.9rem">先去「搜尋貨品」搵出平時用開嘅牌子同貨品加入最愛，以後一開 App 就一眼睇晒最平價！</div>
+      <button class="btn btn-primary" data-action="go-search" style="padding:0.55rem 1rem">🔍 立即去搜尋貨品</button>
+    </div>`;
+    return html;
+  }
+
+  html += `<div class="card"><div class="section-title"><span>⭐ 我的常買清單 (${favItems.length})</span><span style="font-size:0.76rem;color:var(--muted);font-weight:500">撳貨名展開四店價</span></div>`;
+  favItems.forEach(item => {
+    const sp = getStorePrices(item);
+    const best = sp[0];
+    const qty = state.cart[item.id] || 0;
+    const isExp = !!state.expandedFav[item.id];
+    html += `<div class="item-row">
+      <div class="item-top">
+        <div class="item-info" data-action="toggle-exp-fav" data-id="${esc(item.id)}">
+          <div class="item-brand">${esc(item.brand)} · ${esc(item.cat)}</div>
+          <div class="item-name">${esc(item.name)}</div>
+          <div class="item-best">
+            ${best
+              ? `<span class="badge ${STORE_MAP[best.sid].cls}">${STORE_MAP[best.sid].name}</span>
+                 <span class="best-price mono">${fmt(best.price)}</span>
+                 ${best.offer ? `<span class="offer-tag">${esc(best.offer)}</span>` : ''}`
+              : `<span style="color:var(--muted);font-size:0.8rem">所選商店暫無資料</span>`
+            }
+          </div>
+        </div>
+        <div class="item-actions">
+          ${qty > 0
+            ? `<div class="qty-box">
+                 <button class="qty-btn" data-action="cart-dec" data-id="${esc(item.id)}">−</button>
+                 <span class="qty-val mono">${qty}</span>
+                 <button class="qty-btn" data-action="cart-inc" data-id="${esc(item.id)}">+</button>
+               </div>`
+            : `<button class="btn btn-primary" data-action="cart-inc" data-id="${esc(item.id)}">+ 購物車</button>`
+          }
+          <button class="btn btn-fav" data-action="toggle-fav" data-id="${esc(item.id)}" title="移除最愛">★</button>
+        </div>
+      </div>`;
+
+    if (isExp) {
+      html += `<div class="price-detail">
+        ${sp.length ? sp.map((p, idx) => `
+          <div class="price-line">
+            <div>
+              <span class="badge ${STORE_MAP[p.sid].cls}">${STORE_MAP[p.sid].name}</span>
+              ${idx === 0 ? '<span style="color:var(--primary);font-weight:700;font-size:0.76rem;margin-left:0.25rem">🏆 最平</span>' : ''}
+              ${p.offer ? `<div style="font-size:0.76rem;color:#92400e;margin-top:0.15rem">優惠：${esc(p.offer)}</div>` : ''}
+            </div>
+            <div class="mono" style="font-weight:800;font-size:0.95rem">${fmt(p.price)}</div>
+          </div>
+        `).join('') : '<div style="font-size:0.84rem;color:var(--muted)">所選商店暫無價格</div>'}
+        <a class="hktv-link" target="_blank" rel="noopener" href="https://www.hktvmall.com/hktv/zh/search_a?keyword=${encodeURIComponent(item.brand + ' ' + item.name)}">🔗 去 HKTVmall 格價 →</a>
+      </div>`;
+    }
+    html += `</div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+function renderSearch() {
+  const q = state.searchQuery.trim();
+  let html = `<div class="card">
+    <div class="search-box">
+      <input id="searchInput" class="search-input" type="search" placeholder="輸入貨品或牌子（例如：牙膏、高露潔）" value="${esc(state.searchQuery)}" />
+      ${q ? `<button class="btn" data-action="clear-search">清除</button>` : ''}
+    </div>
+    <div class="chip-wrap">
+      ${QUICK_CATS.map(c => `<button class="chip ${q === c ? 'active' : ''}" data-action="quick-cat" data-cat="${c}">${c}</button>`).join('')}
+    </div>
+  </div>`;
+
+  if (!q) {
+    html += `<div class="card empty-box">
+      <div style="font-size:2rem;margin-bottom:0.4rem">🔍</div>
+      <div style="font-weight:700;color:var(--text);margin-bottom:0.25rem">輸入關鍵字或撳上面分類開始搵貨</div>
+      <div style="font-size:0.84rem">搜尋結果只會顯示牌子同貨品名稱，方便你專心揀啱用嘅牌子加入「我的最愛」。</div>
+    </div>`;
+    return html;
+  }
+
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const matched = DB.filter(it => {
+    const hay = `${it.brand} ${it.name} ${it.cat} ${it.cat1}`.toLowerCase();
+    return terms.every(t => hay.includes(t));
+  });
+
+  // Brand counts
+  const brandCounts = {};
+  matched.forEach(it => { brandCounts[it.brand] = (brandCounts[it.brand] || 0) + 1; });
+  const brands = Object.entries(brandCounts).sort((a, b) => b[1] - a[1]);
+  if (state.searchBrand !== 'ALL' && !brandCounts[state.searchBrand]) state.searchBrand = 'ALL';
+
+  const filtered = state.searchBrand === 'ALL' ? matched : matched.filter(it => it.brand === state.searchBrand);
+
+  if (brands.length > 0) {
+    html += `<div class="card">
+      <div class="section-title"><span>選擇牌子（共搵到 ${matched.length} 款）</span></div>
+      <div class="chip-wrap" style="margin-bottom:0">
+        <button class="chip ${state.searchBrand === 'ALL' ? 'active' : ''}" data-action="pick-brand" data-brand="ALL">全部牌子 (${matched.length})</button>
+        ${brands.slice(0, 30).map(([b, cnt]) =>
+          `<button class="chip ${state.searchBrand === b ? 'active' : ''}" data-action="pick-brand" data-brand="${esc(b)}">${esc(b)} (${cnt})</button>`
+        ).join('')}
+      </div>
+    </div>`;
+  }
+
+  if (filtered.length > 0) {
+    const shown = filtered.slice(0, state.searchLimit);
+    html += `<div class="card">`;
+    shown.forEach(it => {
+      const isFav = state.favs.includes(it.id);
+      html += `<div class="item-row" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
+        <div style="flex:1;min-width:0">
+          <div class="item-brand">${esc(it.brand)}</div>
+          <div class="item-name">${esc(it.name)}</div>
+        </div>
+        <button class="btn ${isFav ? 'btn-fav' : ''}" data-action="toggle-fav" data-id="${esc(it.id)}">
+          ${isFav ? '★ 已在最愛' : '☆ 加入最愛'}
+        </button>
+      </div>`;
+    });
+    if (filtered.length > state.searchLimit) {
+      html += `<div style="text-align:center;margin-top:0.65rem">
+        <button class="btn" data-action="search-more">顯示更多（仲有 ${filtered.length - state.searchLimit} 款）</button>
+      </div>`;
+    }
+    html += `</div>`;
+  } else {
+    html += `<div class="card empty-box">消委會資料庫暫時搵唔到「${esc(q)}」，可以試下用下面全網快捷搜尋睇各大網店！</div>`;
+  }
+
+  const eq = encodeURIComponent(q);
+  html += `<div class="card">
+    <div style="font-size:0.84rem;font-weight:700;color:var(--muted)">🌐 全網快捷搜尋「${esc(q)}」（冷門貨 / HKTVmall）</div>
+    <div class="ext-links">
+      <a class="ext-btn" target="_blank" rel="noopener" href="https://www.hktvmall.com/hktv/zh/search_a?keyword=${eq}">HKTVmall</a>
+      <a class="ext-btn" target="_blank" rel="noopener" href="https://www.pns.hk/zh-hk/search?text=${eq}">百佳網店</a>
+      <a class="ext-btn" target="_blank" rel="noopener" href="https://www.wellcome.com.hk/zh-hant/search?q=${eq}">惠康網店</a>
+      <a class="ext-btn" target="_blank" rel="noopener" href="https://www.mannings.com.hk/zh-hant/search?q=${eq}">萬寧網店</a>
+      <a class="ext-btn" target="_blank" rel="noopener" href="https://www.watsons.com.hk/zh-hk/search?text=${eq}">屈臣氏網店</a>
+    </div>
+  </div>`;
+  return html;
+}
+
+function renderCart() {
+  const entries = Object.entries(state.cart)
+    .filter(([id, q]) => q > 0 && DB_MAP[id])
+    .map(([id, qty]) => ({ item: DB_MAP[id], qty }));
+
+  if (!entries.length) {
+    return `<div class="card empty-box">
+      <div style="font-size:2rem;margin-bottom:0.4rem">🛒</div>
+      <div style="font-weight:700;color:var(--text);margin-bottom:0.3rem">購物車係空的</div>
+      <div style="font-size:0.86rem;margin-bottom:0.9rem">去「⭐ 我的最愛」撳 `+ 購物車` 揀今日要買嘅貨品，系統就會幫你計好點買最平！</div>
+      <button class="btn btn-primary" data-action="go-fav" style="padding:0.55rem 1rem">⭐ 返去我的最愛</button>
+    </div>`;
+  }
+
+  let html = `${renderStoreToggles()}<div class="card">
+    <div class="section-title">
+      <span>🛒 購物清單 (${entries.length} 款)</span>
+      <button class="btn btn-danger" data-action="clear-cart" style="font-size:0.78rem;padding:0.2rem 0.5rem">清空購物車</button>
+    </div>
+    ${entries.map(({ item, qty }) => `
+      <div class="item-row" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.45rem 0">
+        <div style="flex:1;min-width:0;font-size:0.88rem;font-weight:600">${esc(item.brand)} ${esc(item.name)}</div>
+        <div class="item-actions">
+          <div class="qty-box">
+            <button class="qty-btn" data-action="cart-dec" data-id="${esc(item.id)}">−</button>
+            <span class="qty-val mono">${qty}</span>
+            <button class="qty-btn" data-action="cart-inc" data-id="${esc(item.id)}">+</button>
+          </div>
+          <button class="btn" data-action="cart-del" data-id="${esc(item.id)}" style="padding:0.2rem 0.45rem">×</button>
+        </div>
+      </div>
+    `).join('')}
+  </div>`;
+
+  // Compute One-stop
+  const oneComplete = [];
+  const oneIncomplete = [];
+  state.stores.forEach(sid => {
+    let orig = 0, rem = 0, missing = [];
+    const lines = [];
+    entries.forEach(({ item, qty }) => {
+      const p = item.prices && item.prices[sid];
+      if (p > 0) {
+        const sub = p * qty;
+        const isChk = !!state.checked[item.id];
+        orig += sub;
+        if (!isChk) rem += sub;
+        lines.push({ item, qty, price: p, sub, isChk });
+      } else {
+        missing.push(item);
+      }
+    });
+    if (missing.length === 0) oneComplete.push({ sid, orig, rem, lines });
+    else oneIncomplete.push({ sid, orig, rem, missing });
+  });
+  oneComplete.sort((a, b) => a.orig - b.orig);
+
+  // Compute Split-buy
+  const splitGroups = {};
+  let splitOrig = 0, splitRem = 0, unavail = [];
+  entries.forEach(({ item, qty }) => {
+    const sp = getStorePrices(item);
+    if (!sp.length) { unavail.push(item); return; }
+    const best = sp[0];
+    const sub = best.price * qty;
+    const isChk = !!state.checked[item.id];
+    splitOrig += sub;
+    if (!isChk) splitRem += sub;
+    if (!splitGroups[best.sid]) splitGroups[best.sid] = { sid: best.sid, orig: 0, rem: 0, lines: [] };
+    splitGroups[best.sid].orig += sub;
+    if (!isChk) splitGroups[best.sid].rem += sub;
+    splitGroups[best.sid].lines.push({ item, qty, price: best.price, sub, isChk });
+  });
+  const splitList = Object.values(splitGroups).sort((a, b) => b.orig - a.orig);
+  const checkedCount = entries.filter(({ item }) => !!state.checked[item.id]).length;
+  const allChecked = checkedCount === entries.length && entries.length > 0;
+
+  html += `<div class="mode-switch">
+    <button class="mode-btn ${state.cartMode === 'one' ? 'active' : ''}" data-action="cart-mode" data-mode="one">🏬 一次過購買</button>
+    <button class="mode-btn ${state.cartMode === 'split' ? 'active' : ''}" data-action="cart-mode" data-mode="split">✂️ 分開購買</button>
+  </div>`;
+
+  if (state.cartMode === 'one') {
+    if (!oneComplete.length) {
+      html += `<div class="card empty-box">所選商店中暫時無單一舖頭可以一次過買齊全部貨品，建議轉用「✂️ 分開購買」！</div>`;
+    } else {
+      const best = oneComplete[0];
+      const next = oneComplete[1];
+      if (!state.expandedOneStore || !oneComplete.some(o => o.sid === state.expandedOneStore)) {
+        state.expandedOneStore = best.sid;
+      }
+      const deducted = best.orig - best.rem;
+      html += `<div class="summary-banner ${allChecked ? 'done' : ''}">
+        <div class="banner-main">
+          <span>${allChecked ? '🎉 全部買齊！' : `🏆 最抵一站式：【${STORE_MAP[best.sid].name}】`}</span>
+          <span class="mono">${allChecked ? fmt(0) : '未買 ' + fmt(best.rem)}</span>
+        </div>
+        <div class="banner-sub">
+          <span>原總計 ${fmt(best.orig)}${deducted > 0 ? ` · 已買扣減 ${fmt(deducted)}` : ''}${next ? ` · 比${STORE_MAP[next.sid].name}平 ${fmt(next.orig - best.orig)}` : ''}</span>
+          ${checkedCount > 0 ? `<button class="reset-chk-btn" data-action="reset-checked">重設剔選</button>` : ''}
+        </div>
+      </div>`;
+
+      oneComplete.forEach((o, idx) => {
+        const isOpen = state.expandedOneStore === o.sid;
+        html += `<div class="card" style="${idx === 0 ? 'border:1.5px solid var(--primary)' : ''}">
+          <div class="store-card-head" data-action="toggle-one-store" data-s="${o.sid}">
+            <div>
+              <span class="badge ${STORE_MAP[o.sid].cls}">${STORE_MAP[o.sid].name}</span>
+              ${idx === 0 ? '<span style="color:var(--primary);font-size:0.82rem;margin-left:0.3rem">🏆 最抵</span>' : `<span style="color:var(--muted);font-size:0.82rem;margin-left:0.3rem">貴 ${fmt(o.orig - best.orig)}</span>`}
+              <span style="font-size:0.78rem;color:var(--muted);margin-left:0.25rem">${isOpen ? '▲' : '▼'}</span>
+            </div>
+            <div class="mono" style="text-align:right">
+              <div>${o.rem < o.orig ? `<span style="font-size:0.76rem;color:var(--muted);text-decoration:line-through;margin-right:0.3rem">${fmt(o.orig)}</span>` : ''}${fmt(o.rem)}</div>
+            </div>
+          </div>
+          ${isOpen ? `<div style="margin-top:0.5rem">
+            ${o.lines.map(l => `
+              <label class="chk-row ${l.isChk ? 'checked' : ''}">
+                <input type="checkbox" ${l.isChk ? 'checked' : ''} data-action="toggle-chk" data-id="${esc(l.item.id)}" />
+                <div class="chk-text">${esc(l.item.brand)} ${esc(l.item.name)} <span style="color:var(--muted)">×${l.qty}</span></div>
+                <div class="chk-price mono">${fmt(l.sub)}</div>
+              </label>
+            `).join('')}
+          </div>` : ''}
+        </div>`;
+      });
+    }
+    if (oneIncomplete.length) {
+      html += `<div style="font-size:0.8rem;color:var(--muted);margin:0.6rem 0 0.35rem;font-weight:700">未能一次買齊之商店</div>`;
+      oneIncomplete.forEach(o => {
+        html += `<div class="card" style="padding:0.55rem 0.75rem;opacity:0.75;display:flex;justify-content:space-between;align-items:center">
+          <div><span class="badge ${STORE_MAP[o.sid].cls}">${STORE_MAP[o.sid].name}</span> <span style="font-size:0.82rem;color:var(--danger);margin-left:0.3rem">缺 ${o.missing.length} 件貨</span></div>
+          <span style="font-size:0.78rem;color:var(--muted)">有貨小計 ${fmt(o.orig)}</span>
+        </div>`;
+      });
+    }
+  } else {
+    const deducted = splitOrig - splitRem;
+    const saveVsOne = oneComplete.length ? (oneComplete[0].orig - splitOrig) : 0;
+    html += `<div class="summary-banner ${allChecked ? 'done' : 'split'}">
+      <div class="banner-main">
+        <span>${allChecked ? '🎉 全部買齊！' : '💰 分開買未買總計'}</span>
+        <span class="mono">${fmt(splitRem)}</span>
+      </div>
+      <div class="banner-sub">
+        <span>原總計 ${fmt(splitOrig)}${deducted > 0 ? ` · 已買扣減 ${fmt(deducted)}` : ''}${saveVsOne > 0.05 ? ` · 比一次過買再慳 ${fmt(saveVsOne)}` : ''}</span>
+        ${checkedCount > 0 ? `<button class="reset-chk-btn" data-action="reset-checked">重設剔選</button>` : ''}
+      </div>
+    </div>`;
+
+    splitList.forEach(g => {
+      html += `<div class="card">
+        <div class="store-card-head" style="cursor:default;margin-bottom:0.4rem">
+          <div><span class="badge ${STORE_MAP[g.sid].cls}">${STORE_MAP[g.sid].name}</span> <span style="font-size:0.82rem;color:var(--muted);margin-left:0.25rem">買 ${g.lines.length} 款</span></div>
+          <div class="mono">未買小計 ${fmt(g.rem)}</div>
+        </div>
+        ${g.lines.map(l => `
+          <label class="chk-row ${l.isChk ? 'checked' : ''}">
+            <input type="checkbox" ${l.isChk ? 'checked' : ''} data-action="toggle-chk" data-id="${esc(l.item.id)}" />
+            <div class="chk-text">${esc(l.item.brand)} ${esc(l.item.name)} <span style="color:var(--muted)">(${fmt(l.price)}×${l.qty})</span></div>
+            <div class="chk-price mono">${fmt(l.sub)}</div>
+          </label>
+        `).join('')}
+      </div>`;
+    });
+  }
+  return html;
+}
+
+function renderDeals() {
+  // 1. Discount calc
+  const o = parseFloat(state.calcOrig), s = parseFloat(state.calcSale);
+  let discMsg = '輸入原價同特價，即時計出幾多折同慳幾多。';
+  if (o > 0 && s > 0) {
+    if (s <= o) {
+      const fold = (s / o) * 10;
+      const pct = ((o - s) / o) * 100;
+      discMsg = `約 ${fold.toFixed(1)} 折 · 平咗 ${pct.toFixed(1)}% · 慳 ${fmt(o - s)}`;
+    } else {
+      discMsg = `特價高於原價 ${fmt(s - o)}`;
+    }
+  }
+
+  // 2. Unit compare calc
+  const pa = parseFloat(state.cmpPriceA), qa = parseFloat(state.cmpQtyA) || 1, va = parseFloat(state.cmpVolA) || 1;
+  const pb = parseFloat(state.cmpPriceB), qb = parseFloat(state.cmpQtyB) || 1, vb = parseFloat(state.cmpVolB) || 1;
+  const useVol = state.cmpVolA !== '' || state.cmpVolB !== '';
+  let cmpMsg = '輸入貨品 A 同 B 嘅價錢同件數（可選填容量/克數），即刻比較邊款更抵。';
+  if (pa > 0 && pb > 0) {
+    const ua = pa / (qa * (useVol ? va : 1));
+    const ub = pb / (qb * (useVol ? vb : 1));
+    const unitLabel = useVol ? '每單位' : '每件';
+    if (Math.abs(ua - ub) < 0.0001) cmpMsg = `兩款單價一樣（${unitLabel} $${ua.toFixed(3)}）`;
+    else if (ua < ub) cmpMsg = `🏆 貨品 A 更抵！平 ${(((ub - ua) / ub) * 100).toFixed(1)}%（A: $${ua.toFixed(2)} vs B: $${ub.toFixed(2)} ${unitLabel}）`;
+    else cmpMsg = `🏆 貨品 B 更抵！平 ${(((ua - ub) / ua) * 100).toFixed(1)}%（B: $${ub.toFixed(2)} vs A: $${ua.toFixed(2)} ${unitLabel}）`;
+  }
+
+  // 3. Real deals from Consumer Council data
+  const dq = state.dealQuery.trim().toLowerCase();
+  const dealItems = [];
+  DB.forEach(it => {
+    if (!it.offers) return;
+    if (dq && !`${it.brand} ${it.name} ${it.cat}`.toLowerCase().includes(dq)) return;
+    Object.entries(it.offers).forEach(([sid, offerTxt]) => {
+      if (!STORE_MAP[sid]) return;
+      if (state.dealStore !== 'ALL' && state.dealStore !== sid) return;
+      if (it.prices && it.prices[sid] > 0) {
+        dealItems.push({ item: it, sid, price: it.prices[sid], offer: offerTxt });
+      }
+    });
+  });
+
+  return `
+    <div class="card">
+      <div class="section-title">🧮 折扣計算機</div>
+      <div class="calc-grid">
+        <div class="field"><label>原本價錢 ($)</label><input type="number" step="0.1" inputmode="decimal" data-calc="calcOrig" value="${esc(state.calcOrig)}" placeholder="例如 49.9"></div>
+        <div class="field"><label>特價／折實價 ($)</label><input type="number" step="0.1" inputmode="decimal" data-calc="calcSale" value="${esc(state.calcSale)}" placeholder="例如 32.9"></div>
+      </div>
+      <div class="calc-res" id="discRes">${discMsg}</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">⚖️ 同貨品格價比較（單件 vs 多件裝）</div>
+      <div class="calc-grid">
+        <div style="background:#f8fafc;padding:0.5rem;border-radius:0.5rem;border:1px solid var(--border)">
+          <div style="font-weight:700;font-size:0.84rem;margin-bottom:0.35rem;color:var(--pns)">貨品 A</div>
+          <div class="field"><label>總價 ($)</label><input type="number" step="0.1" inputmode="decimal" data-calc="cmpPriceA" value="${esc(state.cmpPriceA)}" placeholder="32.9"></div>
+          <div class="field"><label>件數</label><input type="number" inputmode="numeric" data-calc="cmpQtyA" value="${esc(state.cmpQtyA)}"></div>
+          <div class="field"><label>每件克數/ml (可選)</label><input type="number" inputmode="decimal" data-calc="cmpVolA" value="${esc(state.cmpVolA)}" placeholder="例如 140"></div>
+        </div>
+        <div style="background:#f8fafc;padding:0.5rem;border-radius:0.5rem;border:1px solid var(--border)">
+          <div style="font-weight:700;font-size:0.84rem;margin-bottom:0.35rem;color:var(--mannings)">貨品 B</div>
+          <div class="field"><label>總價 ($)</label><input type="number" step="0.1" inputmode="decimal" data-calc="cmpPriceB" value="${esc(state.cmpPriceB)}" placeholder="55.0"></div>
+          <div class="field"><label>件數</label><input type="number" inputmode="numeric" data-calc="cmpQtyB" value="${esc(state.cmpQtyB)}"></div>
+          <div class="field"><label>每件克數/ml (可選)</label><input type="number" inputmode="decimal" data-calc="cmpVolB" value="${esc(state.cmpVolB)}" placeholder="例如 140"></div>
+        </div>
+      </div>
+      <div class="calc-res" id="cmpRes">${cmpMsg}</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span>🔥 今日商店優惠 (${dealItems.length} 項)</span></div>
+      <div class="search-box" style="margin-bottom:0.5rem">
+        <input id="dealSearchInput" class="search-input" type="search" placeholder="篩選優惠貨品（例如：牙膏、紙巾）" value="${esc(state.dealQuery)}" />
+      </div>
+      <div class="chip-wrap">
+        <button class="chip ${state.dealStore === 'ALL' ? 'active' : ''}" data-action="deal-store" data-s="ALL">全部商店</button>
+        ${STORES.map(st => `<button class="chip ${state.dealStore === st.id ? 'active' : ''}" data-action="deal-store" data-s="${st.id}">${st.name}</button>`).join('')}
+      </div>
+      ${dealItems.slice(0, state.dealLimit).map(d => {
+        const isFav = state.favs.includes(d.item.id);
+        return `<div class="item-row">
+          <div class="item-top">
+            <div style="flex:1;min-width:0">
+              <div class="item-brand">${esc(d.item.brand)}</div>
+              <div class="item-name">${esc(d.item.name)}</div>
+              <div class="item-best">
+                <span class="badge ${STORE_MAP[d.sid].cls}">${STORE_MAP[d.sid].name}</span>
+                <span class="best-price mono">${fmt(d.price)}</span>
+                <span class="offer-tag">${esc(d.offer)}</span>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button class="btn ${isFav ? 'btn-fav' : ''}" data-action="toggle-fav" data-id="${esc(d.item.id)}">${isFav ? '★' : '☆'}</button>
+              <button class="btn btn-primary" data-action="cart-inc" data-id="${esc(d.item.id)}">+車</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('') || '<div class="empty-box" style="padding:1rem">暫無符合條件的優惠</div>'}
+      ${dealItems.length > state.dealLimit ? `<div style="text-align:center;margin-top:0.6rem"><button class="btn" data-action="deal-more">載入更多優惠</button></div>` : ''}
+    </div>
+  `;
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (state.tab === 'fav') app.innerHTML = renderFavs();
+  else if (state.tab === 'search') app.innerHTML = renderSearch();
+  else if (state.tab === 'cart') app.innerHTML = renderCart();
+  else if (state.tab === 'deals') app.innerHTML = renderDeals();
+
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  updateBadges();
+}
+
+// Event delegation
+document.getElementById('fontBar').addEventListener('click', e => {
+  const btn = e.target.closest('.font-btn');
+  if (!btn) return;
+  state.fontSize = Number(btn.dataset.size);
+  saveState(); applyFont();
+});
+
+document.getElementById('bottomNav').addEventListener('click', e => {
+  const btn = e.target.closest('.nav-btn');
+  if (!btn) return;
+  state.tab = btn.dataset.tab;
+  render();
+  window.scrollTo(0, 0);
+});
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const act = el.dataset.action;
+  const id = el.dataset.id;
+
+  if (act === 'toggle-store') {
+    const sid = el.dataset.s;
+    if (state.stores.includes(sid)) {
+      if (state.stores.length > 1) state.stores = state.stores.filter(x => x !== sid);
+    } else {
+      state.stores.push(sid);
+    }
+    saveState(); render();
+  } else if (act === 'toggle-fav') {
+    if (state.favs.includes(id)) state.favs = state.favs.filter(x => x !== id);
+    else state.favs.unshift(id);
+    saveState(); render();
+  } else if (act === 'toggle-exp-fav') {
+    state.expandedFav[id] = !state.expandedFav[id];
+    render();
+  } else if (act === 'cart-inc') {
+    state.cart[id] = (state.cart[id] || 0) + 1;
+    saveState(); render();
+  } else if (act === 'cart-dec') {
+    if ((state.cart[id] || 0) > 1) state.cart[id]--;
+    else delete state.cart[id];
+    saveState(); render();
+  } else if (act === 'cart-del') {
+    delete state.cart[id];
+    saveState(); render();
+  } else if (act === 'clear-cart') {
+    state.cart = {}; state.checked = {};
+    saveState(); render();
+  } else if (act === 'cart-mode') {
+    state.cartMode = el.dataset.mode;
+    render();
+  } else if (act === 'toggle-one-store') {
+    state.expandedOneStore = state.expandedOneStore === el.dataset.s ? null : el.dataset.s;
+    render();
+  } else if (act === 'reset-checked') {
+    state.checked = {};
+    saveState(); render();
+  } else if (act === 'go-cart') {
+    state.tab = 'cart'; render(); window.scrollTo(0, 0);
+  } else if (act === 'go-search') {
+    state.tab = 'search'; render(); window.scrollTo(0, 0);
+  } else if (act === 'go-fav') {
+    state.tab = 'fav'; render(); window.scrollTo(0, 0);
+  } else if (act === 'quick-cat') {
+    state.searchQuery = el.dataset.cat; state.searchBrand = 'ALL'; state.searchLimit = 60;
+    render();
+  } else if (act === 'clear-search') {
+    state.searchQuery = ''; state.searchBrand = 'ALL'; state.searchLimit = 60;
+    render();
+  } else if (act === 'pick-brand') {
+    state.searchBrand = el.dataset.brand; state.searchLimit = 60;
+    render();
+  } else if (act === 'search-more') {
+    state.searchLimit += 60; render();
+  } else if (act === 'deal-store') {
+    state.dealStore = el.dataset.s; state.dealLimit = 40; render();
+  } else if (act === 'deal-more') {
+    state.dealLimit += 40; render();
+  }
+});
+
+document.addEventListener('change', e => {
+  if (e.target.dataset.action === 'toggle-chk') {
+    const id = e.target.dataset.id;
+    state.checked[id] = e.target.checked;
+    saveState(); render();
+  }
+});
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'searchInput') {
+    const pos = e.target.selectionStart;
+    state.searchQuery = e.target.value;
+    state.searchBrand = 'ALL';
+    state.searchLimit = 60;
+    render();
+    const inp = document.getElementById('searchInput');
+    if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+  } else if (e.target.id === 'dealSearchInput') {
+    const pos = e.target.selectionStart;
+    state.dealQuery = e.target.value;
+    state.dealLimit = 40;
+    render();
+    const inp = document.getElementById('dealSearchInput');
+    if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+  } else if (e.target.dataset.calc) {
+    state[e.target.dataset.calc] = e.target.value;
+    // Update calc results live without losing focus
+    const o = parseFloat(state.calcOrig), s = parseFloat(state.calcSale);
+    const dr = document.getElementById('discRes');
+    if (dr) {
+      if (o > 0 && s > 0) {
+        dr.textContent = s <= o
+          ? `約 ${((s / o) * 10).toFixed(1)} 折 · 平咗 ${(((o - s) / o) * 100).toFixed(1)}% · 慳 ${fmt(o - s)}`
+          : `特價高於原價 ${fmt(s - o)}`;
+      } else dr.textContent = '輸入原價同特價，即時計出幾多折同慳幾多。';
+    }
+    const pa = parseFloat(state.cmpPriceA), qa = parseFloat(state.cmpQtyA) || 1, va = parseFloat(state.cmpVolA) || 1;
+    const pb = parseFloat(state.cmpPriceB), qb = parseFloat(state.cmpQtyB) || 1, vb = parseFloat(state.cmpVolB) || 1;
+    const useVol = state.cmpVolA !== '' || state.cmpVolB !== '';
+    const cr = document.getElementById('cmpRes');
+    if (cr) {
+      if (pa > 0 && pb > 0) {
+        const ua = pa / (qa * (useVol ? va : 1)), ub = pb / (qb * (useVol ? vb : 1));
+        const ul = useVol ? '每單位' : '每件';
+        if (Math.abs(ua - ub) < 0.0001) cr.textContent = `兩款單價一樣（${ul} $${ua.toFixed(3)}）`;
+        else if (ua < ub) cr.textContent = `🏆 貨品 A 更抵！平 ${(((ub - ua) / ub) * 100).toFixed(1)}%（A: $${ua.toFixed(2)} vs B: $${ub.toFixed(2)} ${ul}）`;
+        else cr.textContent = `🏆 貨品 B 更抵！平 ${(((ua - ub) / ua) * 100).toFixed(1)}%（B: $${ub.toFixed(2)} vs A: $${ua.toFixed(2)} ${ul}）`;
+      } else cr.textContent = '輸入貨品 A 同 B 嘅價錢同件數（可選填容量/克數），即刻比較邊款更抵。';
+    }
+  }
+});
+
+// Init
+applyFont();
+fetch('./data.json?t=' + Date.now())
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(data => {
+    DB = data.items || [];
+    DB_MAP = Object.fromEntries(DB.map(it => [it.id, it]));
+    UPDATED_AT = data.updatedAt || '';
+    render();
+  })
+  .catch(() => {
+    document.getElementById('app').innerHTML = `<div class="card empty-box">
+      <div style="font-size:1.8rem;margin-bottom:0.4rem">⚠️</div>
+      <div style="font-weight:700">暫時未讀取到價錢資料</div>
+      <div style="font-size:0.84rem;margin-top:0.3rem">請確認 GitHub Actions 已成功生成 data.json，然後重新整理頁面。</div>
+    </div>`;
+  });
+</script>
+</body>
+</html>
