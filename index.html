@@ -35,7 +35,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 5.5rem;
+      padding-bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px));
       line-height: 1.45;
     }
     button, input { font-family: inherit; font-size: inherit; }
@@ -86,6 +86,11 @@
       background: var(--card); border: 1px solid var(--border);
       border-radius: 0.75rem; padding: 0.75rem; margin-bottom: 0.65rem;
       box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+    }
+    .compact-notice {
+      background: #f8fafc; border: 1px dashed #cbd5e1; color: #475569;
+      border-radius: 0.6rem; padding: 0.48rem 0.7rem; margin-bottom: 0.65rem;
+      font-size: 0.83rem; text-align: center; line-height: 1.38;
     }
 
     /* Store pills */
@@ -139,6 +144,7 @@
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-fav { color: var(--accent); border-color: #fde68a; background: #fffbeb; }
     .btn-danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    .btn-danger-solid { background: var(--danger); color: #fff; border-color: var(--danger); }
     .qty-box {
       display: inline-flex; align-items: center; border: 1px solid var(--border);
       border-radius: 0.45rem; overflow: hidden; background: #fff;
@@ -218,31 +224,57 @@
     .mode-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
     .summary-banner {
       background: #0f766e; color: #fff; border-radius: 0.75rem;
-      padding: 0.8rem 0.9rem; margin-bottom: 0.7rem;
+      padding: 0.75rem 0.9rem; margin-bottom: 0.65rem;
     }
     .summary-banner.split { background: #fef3c7; color: #78350f; border: 1px solid #fde68a; }
     .summary-banner.done { background: #15803d; color: #fff; }
-    .banner-main { font-size: 1.05rem; font-weight: 800; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.3rem; }
-    .banner-sub { font-size: 0.82rem; opacity: 0.92; margin-top: 0.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
+    .banner-main { font-size: 1.02rem; font-weight: 800; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.3rem; }
+    .banner-sub { font-size: 0.8rem; opacity: 0.92; margin-top: 0.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
     .reset-chk-btn {
       background: rgba(255,255,255,0.2); color: inherit; border: 1px solid currentColor;
-      padding: 0.15rem 0.5rem; border-radius: 0.35rem; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+      padding: 0.15rem 0.5rem; border-radius: 0.35rem; font-size: 0.75rem; font-weight: 600; cursor: pointer;
     }
 
     .store-card-head {
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;
       cursor: pointer; font-weight: 700;
     }
     .chk-row {
-      display: flex; align-items: center; gap: 0.55rem;
+      display: flex; align-items: flex-start; gap: 0.5rem;
       padding: 0.5rem 0; border-top: 1px solid #f1f5f9; cursor: pointer;
     }
     .chk-row input[type="checkbox"] {
-      width: 1.15rem; height: 1.15rem; accent-color: var(--primary); flex-shrink: 0; cursor: pointer;
+      width: 1.15rem; height: 1.15rem; accent-color: var(--primary);
+      flex-shrink: 0; cursor: pointer; margin: 0.15rem 0 0;
     }
-    .chk-row.checked .chk-text { text-decoration: line-through; color: #94a3b8; }
-    .chk-text { flex: 1; min-width: 0; font-size: 0.88rem; }
-    .chk-price { font-weight: 700; font-size: 0.88rem; white-space: nowrap; }
+    .chk-row.checked .chk-name { text-decoration: line-through; color: #94a3b8; }
+    .chk-row.checked .rank-line,
+    .chk-row.checked .rank-pill { opacity: 0.45; }
+    .chk-row.checked .chk-price { color: #94a3b8; text-decoration: line-through; }
+    .chk-row.missing {
+      opacity: 0.52; cursor: default;
+    }
+    .miss-icon {
+      width: 1.15rem; text-align: center; color: #94a3b8;
+      font-size: 0.9rem; font-weight: 700; flex-shrink: 0; line-height: 1.3; margin-top: 0.05rem;
+    }
+    .chk-text { flex: 1; min-width: 0; font-size: 0.88rem; line-height: 1.35; }
+    .chk-price { font-weight: 700; font-size: 0.88rem; white-space: nowrap; margin-top: 0.05rem; }
+
+    /* Cross-store rank & diff labels */
+    .rank-line {
+      font-size: 0.75rem; font-weight: 600; margin-top: 0.2rem; line-height: 1.3;
+    }
+    .rank-best { color: #0f766e; }
+    .rank-warn { color: #c2410c; }
+    .rank-only { color: #64748b; }
+    .rank-pill {
+      display: inline-block; font-size: 0.69rem; font-weight: 800;
+      padding: 0.04rem 0.34rem; border-radius: 0.3rem;
+      background: #e0f2fe; color: #0369a1;
+      margin-right: 0.26rem; vertical-align: middle; line-height: 1.35;
+    }
+    .rank-pill.top { background: #fef3c7; color: #b45309; }
 
     /* Calc */
     .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-bottom: 0.55rem; }
@@ -256,7 +288,7 @@
       padding: 0.6rem 0.75rem; border-radius: 0.55rem; font-weight: 700; font-size: 0.9rem;
     }
 
-    /* Sync Modal & Banner */
+    /* Modals & Sync Banner */
     .sync-banner {
       background: #eff6ff; border: 1.5px solid #93c5fd; color: #1e3a8a;
       border-radius: 0.75rem; padding: 0.75rem; margin-bottom: 0.7rem;
@@ -283,15 +315,6 @@
       margin-top: 0.45rem; font-size: 0.82rem; font-weight: 700; color: var(--primary);
     }
     .sync-msg.err { color: var(--danger); }
-
-    /* Floating bar */
-    .float-bar {
-      position: fixed; left: 50%; transform: translateX(-50%); bottom: 4.3rem;
-      width: calc(100% - 1.5rem); max-width: 650px; z-index: 25;
-      background: #0f172a; color: #fff; border-radius: 0.75rem;
-      padding: 0.65rem 0.9rem; display: flex; justify-content: space-between; align-items: center;
-      box-shadow: 0 6px 18px rgba(15,23,42,0.22); cursor: pointer;
-    }
 
     /* Bottom Nav */
     .nav {
@@ -338,7 +361,6 @@
   <div class="empty-box">⏳ 正在載入消委會最新價錢資料...</div>
 </main>
 
-<div id="floatWrap"></div>
 <div id="modalWrap"></div>
 
 <nav class="nav" id="bottomNav">
@@ -436,6 +458,7 @@ let state = {
   cartMode: 'one',
   expandedFav: {},
   expandedOneStore: null,
+  expandedIncStores: {},
   searchMode: 'quick',
   searchQuery: '',
   selectedCat1: '',
@@ -451,7 +474,8 @@ let state = {
   showSyncModal: false,
   syncMsg: '',
   syncErr: false,
-  pendingSync: null
+  pendingSync: null,
+  confirmUnfavId: null
 };
 
 function buildSyncLink() {
@@ -555,6 +579,43 @@ function getStorePrices(item) {
     .sort((a, b) => a.price - b.price);
 }
 
+function renderRankLine(item, sid, qty, mode) {
+  const sp = getStorePrices(item);
+  const mine = sp.find(x => x.sid === sid);
+  if (!mine) return '';
+  if (sp.length === 1) {
+    return `<div class="rank-line rank-only">僅此店有售</div>`;
+  }
+  const myPrice = mine.price;
+  const cheaperCount = sp.filter(x => x.price < myPrice - 0.0001).length;
+  const rank = cheaperCount + 1;
+  const perUnit = qty > 1 ? '/件' : '';
+
+  if (rank === 1) {
+    const tiedOthers = sp.filter(x => x.sid !== sid && Math.abs(x.price - myPrice) < 0.0001);
+    if (tiedOthers.length > 0) {
+      const names = tiedOthers.map(x => STORE_MAP[x.sid].name).join('、');
+      return `<div class="rank-line rank-best">🥇 第1平 · 與${names}同價</div>`;
+    }
+    const nextHigher = sp.find(x => x.price > myPrice + 0.0001);
+    if (nextHigher) {
+      const diff = nextHigher.price - myPrice;
+      const nName = STORE_MAP[nextHigher.sid].name;
+      if (mode === 'split') {
+        return `<div class="rank-line rank-best">比第2平${nName}慳 ${fmt(diff)}${perUnit}</div>`;
+      }
+      return `<div class="rank-line rank-best">🥇 第1平 · 比第2平${nName}平 ${fmt(diff)}${perUnit}</div>`;
+    }
+    return `<div class="rank-line rank-best">🥇 第1平</div>`;
+  }
+
+  const cheapest = sp[0];
+  const bestNames = sp.filter(x => Math.abs(x.price - cheapest.price) < 0.0001)
+    .map(x => STORE_MAP[x.sid].name).join('、');
+  const diff = myPrice - cheapest.price;
+  return `<div class="rank-line rank-warn">第${rank}平 · 最平 ${bestNames} ${fmt(cheapest.price)}（貴 ${fmt(diff)}${perUnit}）</div>`;
+}
+
 function updateBadges() {
   const favCount = state.favs.filter(id => DB_MAP[id]).length;
   const bf = document.getElementById('badgeFav');
@@ -566,20 +627,31 @@ function updateBadges() {
   const bc = document.getElementById('badgeCart');
   bc.textContent = totalQty;
   bc.style.display = totalQty > 0 ? 'inline-flex' : 'none';
-
-  const fw = document.getElementById('floatWrap');
-  if (state.tab !== 'cart' && totalQty > 0) {
-    fw.innerHTML = `<div class="float-bar" data-action="go-cart">
-      <span>🛒 購物車已有 <b>${cartEntries.length}</b> 款貨品（共 ${totalQty} 件）</span>
-      <b>去格價結算 →</b>
-    </div>`;
-  } else {
-    fw.innerHTML = '';
-  }
 }
 
-function renderSyncModal() {
+function renderModal() {
   const mw = document.getElementById('modalWrap');
+
+  if (state.confirmUnfavId) {
+    const it = DB_MAP[state.confirmUnfavId];
+    if (!it) { state.confirmUnfavId = null; mw.innerHTML = ''; return; }
+    mw.innerHTML = `<div class="modal-bg" data-action="cancel-unfav-bg">
+      <div class="modal-box" style="max-width:340px">
+        <div class="modal-head" style="margin-bottom:0.45rem">
+          <span>🗑️ 確認移除最愛</span>
+        </div>
+        <div style="font-size:0.92rem;color:var(--text);margin-bottom:0.95rem;line-height:1.5">
+          確定要從「我的最愛」移除<br><b>${esc(it.brand)} ${esc(it.name)}</b> 嗎？
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
+          <button class="btn" data-action="cancel-unfav" style="padding:0.5rem">取消</button>
+          <button class="btn btn-danger-solid" data-action="confirm-unfav" style="padding:0.5rem">確定刪除</button>
+        </div>
+      </div>
+    </div>`;
+    return;
+  }
+
   if (!state.showSyncModal) { mw.innerHTML = ''; return; }
   const favCnt = state.favs.filter(id => DB_MAP[id]).length;
   const cartCnt = Object.entries(state.cart).filter(([id, q]) => q > 0 && DB_MAP[id]).length;
@@ -683,7 +755,7 @@ function renderFavs() {
                </div>`
             : `<button class="btn btn-primary" data-action="cart-inc" data-id="${esc(item.id)}">+ 購物車</button>`
           }
-          <button class="btn btn-fav" data-action="toggle-fav" data-id="${esc(item.id)}" title="移除最愛">★</button>
+          <button class="btn btn-fav" data-action="ask-unfav" data-id="${esc(item.id)}" title="移除最愛">★</button>
         </div>
       </div>`;
 
@@ -880,8 +952,9 @@ function renderCart() {
   const oneComplete = [];
   const oneIncomplete = [];
   state.stores.forEach(sid => {
-    let orig = 0, rem = 0, missing = [];
+    let orig = 0, rem = 0;
     const lines = [];
+    const missing = [];
     entries.forEach(({ item, qty }) => {
       const p = item.prices && item.prices[sid];
       if (p > 0) {
@@ -891,30 +964,53 @@ function renderCart() {
         if (!isChk) rem += sub;
         lines.push({ item, qty, price: p, sub, isChk });
       } else {
-        missing.push(item);
+        missing.push({ item, qty });
       }
     });
+    lines.sort((a, b) => a.price - b.price);
     if (missing.length === 0) oneComplete.push({ sid, orig, rem, lines });
-    else oneIncomplete.push({ sid, orig, rem, missing });
+    else oneIncomplete.push({ sid, orig, rem, lines, missing });
   });
   oneComplete.sort((a, b) => a.orig - b.orig);
+  oneIncomplete.sort((a, b) => (a.missing.length - b.missing.length) || (a.orig - b.orig));
+
+  const allSplitItems = [];
+  const splitMissing = [];
+  entries.forEach(({ item, qty }) => {
+    const sp = getStorePrices(item);
+    if (!sp.length) { splitMissing.push({ item, qty }); return; }
+    const best = sp[0];
+    allSplitItems.push({
+      item, qty, sid: best.sid, price: best.price,
+      sub: best.price * qty, isChk: !!state.checked[item.id]
+    });
+  });
+  allSplitItems.sort((a, b) => a.price - b.price);
+
+  let prevPrice = null, prevRank = 0;
+  allSplitItems.forEach((l, idx) => {
+    if (prevPrice !== null && Math.abs(l.price - prevPrice) < 0.0001) {
+      l.globalRank = prevRank;
+    } else {
+      l.globalRank = idx + 1;
+      prevRank = l.globalRank;
+      prevPrice = l.price;
+    }
+  });
 
   const splitGroups = {};
   let splitOrig = 0, splitRem = 0;
-  entries.forEach(({ item, qty }) => {
-    const sp = getStorePrices(item);
-    if (!sp.length) return;
-    const best = sp[0];
-    const sub = best.price * qty;
-    const isChk = !!state.checked[item.id];
-    splitOrig += sub;
-    if (!isChk) splitRem += sub;
-    if (!splitGroups[best.sid]) splitGroups[best.sid] = { sid: best.sid, orig: 0, rem: 0, lines: [] };
-    splitGroups[best.sid].orig += sub;
-    if (!isChk) splitGroups[best.sid].rem += sub;
-    splitGroups[best.sid].lines.push({ item, qty, price: best.price, sub, isChk });
+  allSplitItems.forEach(l => {
+    splitOrig += l.sub;
+    if (!l.isChk) splitRem += l.sub;
+    if (!splitGroups[l.sid]) splitGroups[l.sid] = { sid: l.sid, orig: 0, rem: 0, lines: [] };
+    splitGroups[l.sid].orig += l.sub;
+    if (!l.isChk) splitGroups[l.sid].rem += l.sub;
+    splitGroups[l.sid].lines.push(l);
   });
+  Object.values(splitGroups).forEach(g => g.lines.sort((a, b) => a.price - b.price));
   const splitList = Object.values(splitGroups).sort((a, b) => b.orig - a.orig);
+
   const checkedCount = entries.filter(({ item }) => !!state.checked[item.id]).length;
   const allChecked = checkedCount === entries.length && entries.length > 0;
 
@@ -925,7 +1021,7 @@ function renderCart() {
 
   if (state.cartMode === 'one') {
     if (!oneComplete.length) {
-      html += `<div class="card empty-box">所選商店中暫時無單一舖頭可以一次過買齊全部貨品，建議轉用「✂️ 分開購買」！</div>`;
+      html += `<div class="compact-notice">所選商店暫無單一舖頭可買齊全部貨品，建議轉用「✂️ 分開購買」。</div>`;
     } else {
       const best = oneComplete[0];
       const next = oneComplete[1];
@@ -951,7 +1047,7 @@ function renderCart() {
             <div>
               <span class="badge ${STORE_MAP[o.sid].cls}">${STORE_MAP[o.sid].name}</span>
               ${idx === 0 ? '<span style="color:var(--primary);font-size:0.82rem;margin-left:0.3rem">🏆 最抵</span>' : `<span style="color:var(--muted);font-size:0.82rem;margin-left:0.3rem">貴 ${fmt(o.orig - best.orig)}</span>`}
-              <span style="font-size:0.78rem;color:var(--muted);margin-left:0.25rem">${isOpen ? '▲' : '▼'}</span>
+              <span style="font-size:0.76rem;color:var(--muted);margin-left:0.25rem">${isOpen ? '▲' : '▼'}</span>
             </div>
             <div class="mono" style="text-align:right">
               <div>${o.rem < o.orig ? `<span style="font-size:0.76rem;color:var(--muted);text-decoration:line-through;margin-right:0.3rem">${fmt(o.orig)}</span>` : ''}${fmt(o.rem)}</div>
@@ -961,7 +1057,10 @@ function renderCart() {
             ${o.lines.map(l => `
               <label class="chk-row ${l.isChk ? 'checked' : ''}">
                 <input type="checkbox" ${l.isChk ? 'checked' : ''} data-action="toggle-chk" data-id="${esc(l.item.id)}" />
-                <div class="chk-text">${esc(l.item.brand)} ${esc(l.item.name)} <span style="color:var(--muted)">×${l.qty}</span></div>
+                <div class="chk-text">
+                  <div class="chk-name">${esc(l.item.brand)} ${esc(l.item.name)} <span style="color:var(--muted)">${l.qty > 1 ? `(${fmt(l.price)}×${l.qty})` : `×${l.qty}`}</span></div>
+                  ${renderRankLine(l.item, o.sid, l.qty, 'one')}
+                </div>
                 <div class="chk-price mono">${fmt(l.sub)}</div>
               </label>
             `).join('')}
@@ -969,12 +1068,52 @@ function renderCart() {
         </div>`;
       });
     }
+
     if (oneIncomplete.length) {
-      html += `<div style="font-size:0.8rem;color:var(--muted);margin:0.6rem 0 0.35rem;font-weight:700">未能一次買齊之商店</div>`;
+      html += `<div style="display:flex;justify-content:space-between;align-items:center;margin:0.55rem 0 0.35rem">
+        <span style="font-size:0.8rem;color:var(--muted);font-weight:700">未能一次買齊之商店（撳開睇有貨 / 缺貨）</span>
+        ${checkedCount > 0 && !oneComplete.length ? `<button class="btn" data-action="reset-checked" style="font-size:0.72rem;padding:0.15rem 0.45rem">重設剔選</button>` : ''}
+      </div>`;
       oneIncomplete.forEach(o => {
-        html += `<div class="card" style="padding:0.55rem 0.75rem;opacity:0.75;display:flex;justify-content:space-between;align-items:center">
-          <div><span class="badge ${STORE_MAP[o.sid].cls}">${STORE_MAP[o.sid].name}</span> <span style="font-size:0.82rem;color:var(--danger);margin-left:0.3rem">缺 ${o.missing.length} 件貨</span></div>
-          <span style="font-size:0.78rem;color:var(--muted)">有貨小計 ${fmt(o.orig)}</span>
+        const isOpen = !!state.expandedIncStores[o.sid];
+        html += `<div class="card" style="padding:0.6rem 0.75rem">
+          <div class="store-card-head" data-action="toggle-inc-store" data-s="${o.sid}">
+            <div>
+              <span class="badge ${STORE_MAP[o.sid].cls}">${STORE_MAP[o.sid].name}</span>
+              <span style="font-size:0.8rem;color:var(--danger);margin-left:0.3rem">缺 ${o.missing.length} 件</span>
+              ${o.lines.length > 0 ? `<span style="font-size:0.78rem;color:var(--muted);margin-left:0.18rem">· 有 ${o.lines.length} 件</span>` : ''}
+              <span style="font-size:0.74rem;color:var(--muted);margin-left:0.22rem">${isOpen ? '▲' : '▼'}</span>
+            </div>
+            <div class="mono" style="font-size:0.82rem;color:var(--muted);text-align:right">
+              ${o.lines.length > 0
+                ? (o.rem < o.orig
+                    ? `<span style="font-size:0.74rem;text-decoration:line-through;margin-right:0.25rem">${fmt(o.orig)}</span><span style="color:var(--text);font-weight:800">${fmt(o.rem)}</span>`
+                    : `有貨 ${fmt(o.orig)}`)
+                : `有貨 $0.0`}
+            </div>
+          </div>
+          ${isOpen ? `<div style="margin-top:0.45rem">
+            ${o.lines.map(l => `
+              <label class="chk-row ${l.isChk ? 'checked' : ''}">
+                <input type="checkbox" ${l.isChk ? 'checked' : ''} data-action="toggle-chk" data-id="${esc(l.item.id)}" />
+                <div class="chk-text">
+                  <div class="chk-name">${esc(l.item.brand)} ${esc(l.item.name)} <span style="color:var(--muted)">${l.qty > 1 ? `(${fmt(l.price)}×${l.qty})` : `×${l.qty}`}</span></div>
+                  ${renderRankLine(l.item, o.sid, l.qty, 'one')}
+                </div>
+                <div class="chk-price mono">${fmt(l.sub)}</div>
+              </label>
+            `).join('')}
+            ${o.missing.map(m => `
+              <div class="chk-row missing">
+                <span class="miss-icon">∅</span>
+                <div class="chk-text">
+                  <div>${esc(m.item.brand)} ${esc(m.item.name)} <span>×${m.qty}</span></div>
+                  <div class="rank-line" style="color:#94a3b8;font-weight:500">此店暫無資料 / 缺貨</div>
+                </div>
+                <div class="chk-price" style="color:#94a3b8;font-size:0.78rem">缺貨</div>
+              </div>
+            `).join('')}
+          </div>` : ''}
         </div>`;
       });
     }
@@ -994,19 +1133,28 @@ function renderCart() {
 
     splitList.forEach(g => {
       html += `<div class="card">
-        <div class="store-card-head" style="cursor:default;margin-bottom:0.4rem">
+        <div class="store-card-head" style="cursor:default;margin-bottom:0.35rem">
           <div><span class="badge ${STORE_MAP[g.sid].cls}">${STORE_MAP[g.sid].name}</span> <span style="font-size:0.82rem;color:var(--muted);margin-left:0.25rem">買 ${g.lines.length} 款</span></div>
           <div class="mono">未買小計 ${fmt(g.rem)}</div>
         </div>
         ${g.lines.map(l => `
           <label class="chk-row ${l.isChk ? 'checked' : ''}">
             <input type="checkbox" ${l.isChk ? 'checked' : ''} data-action="toggle-chk" data-id="${esc(l.item.id)}" />
-            <div class="chk-text">${esc(l.item.brand)} ${esc(l.item.name)} <span style="color:var(--muted)">(${fmt(l.price)}×${l.qty})</span></div>
+            <div class="chk-text">
+              <div class="chk-name">
+                <span class="rank-pill ${l.globalRank === 1 ? 'top' : ''}">第${l.globalRank}</span>${esc(l.item.brand)} ${esc(l.item.name)} <span style="color:var(--muted)">(${fmt(l.price)}×${l.qty})</span>
+              </div>
+              ${renderRankLine(l.item, g.sid, l.qty, 'split')}
+            </div>
             <div class="chk-price mono">${fmt(l.sub)}</div>
           </label>
         `).join('')}
       </div>`;
     });
+
+    if (splitMissing.length) {
+      html += `<div class="compact-notice">另有 ${splitMissing.length} 件貨於所選商店暫無資料：${splitMissing.map(m => esc(m.item.brand + ' ' + m.item.name)).join('、')}</div>`;
+    }
   }
   return html;
 }
@@ -1123,7 +1271,7 @@ function render() {
 
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
   updateBadges();
-  renderSyncModal();
+  renderModal();
 }
 
 document.getElementById('fontBar').addEventListener('click', e => {
@@ -1143,25 +1291,41 @@ document.getElementById('bottomNav').addEventListener('click', e => {
 
 document.addEventListener('click', e => {
   if (e.target.dataset && e.target.dataset.action === 'close-sync-bg') {
-    state.showSyncModal = false; state.syncMsg = ''; renderSyncModal(); return;
+    state.showSyncModal = false; state.syncMsg = ''; renderModal(); return;
+  }
+  if (e.target.dataset && e.target.dataset.action === 'cancel-unfav-bg') {
+    state.confirmUnfavId = null; renderModal(); return;
   }
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const act = el.dataset.action;
   const id = el.dataset.id;
 
-  if (act === 'open-sync') {
+  if (act === 'ask-unfav') {
+    state.confirmUnfavId = id;
+    renderModal();
+  } else if (act === 'cancel-unfav') {
+    state.confirmUnfavId = null;
+    renderModal();
+  } else if (act === 'confirm-unfav') {
+    if (state.confirmUnfavId) {
+      state.favs = state.favs.filter(x => x !== state.confirmUnfavId);
+      state.confirmUnfavId = null;
+      saveState();
+    }
+    render();
+  } else if (act === 'open-sync') {
     state.showSyncModal = true; state.syncMsg = ''; state.syncErr = false;
-    renderSyncModal();
+    renderModal();
   } else if (act === 'close-sync') {
     state.showSyncModal = false; state.syncMsg = '';
-    renderSyncModal();
+    renderModal();
   } else if (act === 'copy-sync-link') {
     const link = buildSyncLink();
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(link).then(() => {
         state.syncMsg = '✅ 已複製同步連結！直接貼去 WhatsApp 傳畀自己即可。';
-        state.syncErr = false; renderSyncModal();
+        state.syncErr = false; renderModal();
       }).catch(() => {
         window.prompt('請複製以下同步連結：', link);
       });
@@ -1173,7 +1337,7 @@ document.addEventListener('click', e => {
     const parsed = decodeSyncData(inp ? inp.value : '');
     if (!parsed) {
       state.syncMsg = '❌ 連結格式唔正確，請確認已完整複製整條同步連結。';
-      state.syncErr = true; renderSyncModal(); return;
+      state.syncErr = true; renderModal(); return;
     }
     applySyncData(parsed, act === 'import-sync-replace' ? 'replace' : 'merge');
     state.showSyncModal = false; state.syncMsg = '';
@@ -1219,6 +1383,10 @@ document.addEventListener('click', e => {
     render();
   } else if (act === 'toggle-one-store') {
     state.expandedOneStore = state.expandedOneStore === el.dataset.s ? null : el.dataset.s;
+    render();
+  } else if (act === 'toggle-inc-store') {
+    const sid = el.dataset.s;
+    state.expandedIncStores[sid] = !state.expandedIncStores[sid];
     render();
   } else if (act === 'reset-checked') {
     state.checked = {};
@@ -1269,7 +1437,7 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('change', e => {
-  if (e.target.dataset.action === 'toggle-chk') {
+  if (e.target.dataset && e.target.dataset.action === 'toggle-chk') {
     const id = e.target.dataset.id;
     state.checked[id] = e.target.checked;
     saveState(); render();
@@ -1294,7 +1462,7 @@ document.addEventListener('input', e => {
     render();
     const inp = document.getElementById('dealSearchInput');
     if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
-  } else if (e.target.dataset.calc) {
+  } else if (e.target.dataset && e.target.dataset.calc) {
     state[e.target.dataset.calc] = e.target.value;
     const o = parseFloat(state.calcOrig), s = parseFloat(state.calcSale);
     const dr = document.getElementById('discRes');
@@ -1315,8 +1483,7 @@ document.addEventListener('input', e => {
         const ul = useVol ? '每單位' : '每件';
         if (Math.abs(ua - ub) < 0.0001) cr.textContent = `兩款單價一樣（${ul} $${ua.toFixed(3)}）`;
         else if (ua < ub) cr.textContent = `🏆 貨品 A 更抵！平 ${(((ub - ua) / ub) * 100).toFixed(1)}%（A: $${ua.toFixed(2)} vs B: $${ub.toFixed(2)} ${ul}）`;
-        else cmpMsg = `🏆 貨品 B 更抵！平 ${(((ua - ub) / ua) * 100).toFixed(1)}%（B: $${ub.toFixed(2)} vs A: $${ua.toFixed(2)} ${ul}）`;
-        if (ua > ub) cr.textContent = `🏆 貨品 B 更抵！平 ${(((ua - ub) / ua) * 100).toFixed(1)}%（B: $${ub.toFixed(2)} vs A: $${ua.toFixed(2)} ${ul}）`;
+        else cr.textContent = `🏆 貨品 B 更抵！平 ${(((ua - ub) / ua) * 100).toFixed(1)}%（B: $${ub.toFixed(2)} vs A: $${ua.toFixed(2)} ${ul}）`;
       } else cr.textContent = '輸入貨品 A 同 B 嘅價錢同件數（可選填容量/克數），即刻比較邊款更抵。';
     }
   }
